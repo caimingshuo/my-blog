@@ -2,7 +2,7 @@
 
 **Mingshuo Cai (蔡明硕)**
 
-1st-year Master @ [NJU-3DV](http://zhuhao.cc/group/), Nanjing University  
+Master's Student @ Nanjing University  
 B.Eng. in AI @ Xidian University (Top 1%)
 
 **Research:** Streaming Video Generation · Generative AI · Digital Avatars
