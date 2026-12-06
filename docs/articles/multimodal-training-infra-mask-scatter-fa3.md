@@ -1,64 +1,40 @@
-# 多模态联合训练的底层 Infra 实践：mask-scatter 变长打包、FA3 Block Mask 与 MFU/HFU 拆解
+# 多模态联合训练的底层 Infra 知识点：mask-scatter 打包、Block Mask 与 MFU/HFU
 
 *Published: September 12, 2026*
 
-> 当多模态模型从单一“文生图”走向“理解 + 生成 + 多图编辑”全任务混训时，训练框架的抽象方式与底层算子效率，往往直接决定了团队的实验迭代速度。
+多模态模型一旦从单纯文生图扩展到“理解 + 生图 + 多图编辑”混训，代码里最先崩掉的往往不是模型公式，而是序列打包方式、混合注意力 Kernel 和算力监控口径。
 
-在多模态统一基座的大规模训练中，算法配方只是硬币的一面，另一面则是极其琐碎却致命的底层 Infra 问题：多图编辑怎么高效打包？混合注意力掩码怎么不拖慢吞吐？异构算力（GPU / 华为 910C 等）为什么会出现训练发散？这篇笔记梳理几个在实战中最具代表性的工程优化。
+![mask-scatter 打包与 FA3 Block Mask 示意](/diagrams/mask-scatter-and-block-mask.svg)
 
-## 一、为什么从 `concat / split` 重构为 `mask-scatter`？
+## 一、序列组装：`concat / split` 与 `mask-scatter` 对比
 
-早期文生图训练样本结构单一（一段文本 + 一张目标图），常见写法是用 `torch.cat` 把文本和图像 token 拼起来过 Transformer，输出后再 `split` 拆开算 Loss。
+当一条训练样本仅包含固定结构（例如“一段文本 + 一张图像”）时，直接用 `torch.cat` 拼接文本与图像嵌入、前向后再 `split` 拆分计算 Loss 非常直观。
 
-但一旦引入**多图参考、图像编辑、多轮图文穿插**，一条 32k 长度的 packed sequence 里会混合任意数量的参考图、待生成加噪图与文本段。继续用 `concat / split` 会暴露出明显瓶颈：
+但在**多图参考、图像编辑、多轮图文穿插**以及 **Variable-Length Packing（变长打包）** 场景下，同一条打包序列里会以任意顺序穿插多段文本和多张不同分辨率的图像：
 
-- 难以优雅支持“单序列内任意穿插多图”的变长打包（variable-length packing）；
-- 反复 `cat / split` 触发大量内存搬运与显存碎片；
-- 跨模态的算力与显存负载难以在统一序列维度上精确统计。
+- **`concat / split` 痛点**：需要逐段切分与多次拼接，触发大量中间张量拷贝与显存碎片，且很难在不同任务间复用统一的前向接口；
+- **`mask-scatter` 范式**：预先分配统一长度的主序列隐藏状态张量（文本 Embedding + 图像占位符），配合轻量的布尔掩码（如 `cond_img_mask`、`gen_img_mask`），将编码后的视觉特征通过 `masked_scatter` 原地填入对应槽位；输出端同样按掩码索引隐藏状态分别送入 LM Head 与 Diffusion Head。一套前向逻辑即可无缝兼容 LLM、VLM、T2I 与多图编辑。
 
-**`mask-scatter` 重构思路**非常干净：
+## 二、混合注意力的 Block Mask 融合
 
-```
-1. 预先构造整条打包序列的统一容器（文本 Embedding + 图像占位符）
-2. 维护轻量级布尔掩码：text_mask / cond_img_mask / gen_img_mask
-3. 视觉分支编码后，通过 masked_scatter 原地回填进主序列对应槽位
-4. 算 Loss 时直接按掩码索引隐藏状态，分别送入 LM Head 与 Diffusion Head
-```
+在 Transfusion 类单流架构中，注意力掩码同时包含三种规则：
+1. 文本 token 之间遵循单向因果（Causal）；
+2. 同一张图像内部的 patch 之间采用双向全注意力（Bidirectional）；
+3. 同一条打包序列中不同样本之间严格隔离（Document Masking）。
 
-这套抽象一次性打通了 LLM、VLM、T2I 与多图编辑的统一数据流，消除了无谓的张量拼接拷贝，也为后续基于精确 FLOPs 的跨卡负载均衡打下了基础。
+若将因果注意力与图像块双向注意力拆成两次独立 Kernel 调用，会引入额外的显存读写与调度开销。利用 **FlashAttention-3 Block Mask**（或等价块稀疏掩码机制），可将上述混合规则编码进统一的块级掩码矩阵，在单次融合 Kernel 中完成全部注意力计算，减少访存并提升吞吐。
 
-## 二、FA3 Block Mask：把混合注意力“两次改一次”
+## 三、MFU 与 HFU 的定义与口径差异
 
-在 Transfusion 架构中，同一条打包序列需要同时满足三种注意力规则：
-1. **文本与前缀**：单向因果（Causal）；
-2. **同一张图像内部**：双向全可见（Full Attention）；
-3. **不同打包样本之间**：严格文档隔离（Document Masking）。
+在分布式训练性能分析中，常同时引用两个算力利用率指标：
 
-传统做法要么每层拆成两次 FlashAttention 分别计算，要么依赖通用 FlexAttention（但对 MLA 等特殊注意力形态支持并不友好）。
+- **MFU（Model FLOPs Utilization）**：仅统计模型前向与反向传播的**理论有效计算量**除以硬件峰值算力，不包含重计算开销；
+- **HFU（Hardware FLOPs Utilization）**：统计硬件**实际执行的全部算子计算量**（包含长序列训练中为了节省显存开启的 **Activation Checkpointing 激活重计算**）除以硬件峰值算力。
 
-借助 Hopper 架构上的 **FlashAttention-3 Block Mask**，可以将“因果 + 图内双向块 + 样本间隔离”统一编码进块级稀疏掩码，**把原本每层两次 Attention 合并为单次 Kernel 调用**，在不损失任何数学等价性的前提下直接带来约 **10%** 的端到端加速。
-
-## 三、MFU 与 HFU 的口径差异与 Profiling 洞察
-
-在评估大规模多模态训练效率时，经常会同时看到 **MFU（Model FLOPs Utilization）** 和 **HFU（Hardware FLOPs Utilization）**：
-
-- **MFU** 只统计模型前向与反向传播的理论有效矩阵乘计算量，不计入重计算开销；
-- **HFU** 则计入硬件实际执行的全部算子计算量，包含长序列训练中为了省显存而开启的 **Activation Checkpointing（激活重计算）**。
-
-因此，在 32k 长序列开启重计算的编辑混训中，常见到类似 **MFU ~21% / HFU ~30%** 的组合数据——两者差距本身就直观反映了重计算所占的硬件算力比例。
-
-进一步的算子级 Profiling 通常会揭示一个反直觉的事实：**瓶颈往往不在 Attention，而在 MoE 的小矩阵乘与内存碎片**：
-- 当专家数量较多、单专家路由到的 token 数量（`M` 维）偏小时，传统分组 GEMM 很难打满 Tensor Core，接入更高效的融合 MoE 后端（如 QuACK / Sonic MoE）往往能带来显著提速；
-- 变长打包下，每步激活和通信缓冲区尺寸不断波动，容易触发显存分配器碎片化甚至周期性同步释放阻塞——在 NPU 上启用 `expandable_segments`、在 CUDA 上合理配置异步分配池释放阈值，都是保障千卡长稳训练（零 OOM、低步时抖动）的关键手段。
-
-## 四、异构算力精度对齐与推理加速
-
-在跨 GPU 与昇腾 NPU 等异构集群协同训练时，单步看似微小的数值误差（如 `1e-5` 级别）经过几十步迭代后可能会被急剧放大，典型的排查路径包括：
-
-1. **优化器放大效应**：像 Muon 这类基于 Newton-Schulz 迭代做矩阵正交化的优化器，由于迭代中存在大数相减且奇异值趋近于 1，对底层 FlashAttention 的微小数值扰动极其敏感，必要时需对敏感投影层做精细化的优化器分组；
-2. **分布式并行累加序**：在对比不同 Context Parallel（CP）配置时，通过逐算子固定确定性与累加顺序，可以清晰区分究竟是“代码逻辑 Bug”还是“浮点加法不满足结合律导致的数值漂移”。
-
-而在推理侧，无论是生成模型本身还是大规模离线数据筛选（如千万级 8B 精排与 Reward 评测），通过 **SGLang / vLLM** 框架适配、CUDA Graph 捕获与批处理吞吐调优，通常能把端到端推理延迟压缩 **一个数量级（~10×）**，让原本跑不动的评测闭环与数据生产管线真正变成日常工具。
+因此，在开启重计算的长序列训练中，HFU 必然高于 MFU；两者之间的差值直接反映了重计算所消耗的硬件算力占比。分析训练瓶颈时，除了关注 Attention 占比，还应结合 Profiler 关注：
+- 稀疏 MoE 中因单专家 token 数偏少导致的**小矩阵乘（Small-M Grouped GEMM）**效率；
+- 变长打包下的**显存分配器碎片化**（可通过异步内存池或 `expandable_segments` 缓解）；
+- 算子融合（如 Liger Kernel 的 Fused RMSNorm / SwiGLU / Chunked Cross-Entropy）与通信-计算重叠（Overlap）。
 
 ---
 

@@ -24,15 +24,51 @@ layout: doc
 
 ## AI & 技术
 
-- [告别独立 VAE？可逆表征自编码器（R²AE）与语义直连像素的共享速度场探索](./reversible-representation-autoencoder-r2ae.md) - *Dec 2, 2026* - 用单一共享速度场实现双向编码与解码，解析双峰端点锚定、Reflow 轨迹拉直与单步加噪适配
+- [2026 技术笔记回看：多模态生成、表征与系统工程的几条底层脉络](./2026-multimodal-year-in-review.md) - *Dec 5, 2026* - 把今年分散在架构、表征、数据工程、评测与训练 Infra 上的笔记串成几条底层主线
 
-- [模型更新之后什么会留下来？多模态评测、视觉判别与 VLM 后训练修复的思考](./vlm-post-train-repair-lora.md) - *Oct 28, 2026* - 剖析代理指标 Hack、参照式评测闭环、几何/精排数据工程与 VLM Repair LoRA 下的能力存留
+- [Diffusion Bridge 与 Schrödinger Bridge：当生成不再必须从纯高斯噪声出发](./diffusion-bridges-and-schrodinger-bridge.md) - *Dec 2, 2026* - 从 DDBM、布朗桥到动态最优传输，聊聊“分布 A 到分布 B”直接传输的数学直觉与端点边界
 
-- [多模态联合训练的底层 Infra 实践：mask-scatter 变长打包、FA3 Block Mask 与 MFU/HFU 拆解](./multimodal-training-infra-mask-scatter-fa3.md) - *Sep 12, 2026* - 从 `concat/split` 到 `mask-scatter` 统一打包、FA3 块掩码融合、MFU/HFU 口径与异构算力精度对齐
+- [FlashAttention-3 深度笔记：从算法融合到 Hopper 硬件异步流水线](./flashattention-3-and-hopper-hardware-optimization.md) - *Nov 26, 2026* - 为什么 FA2 在 H100 上吃不满算力，以及 FA3 如何靠 TMA、WGMMA 和 Ping-Pong 调度榨干硬件
 
-- [统一多模态理解与生成架构演进：从离散 VQ 自回归到稀疏 MoE + 单流 Transfusion](./unified-multimodal-transfusion-moe.md) - *Jul 26, 2026* - 梳理多模态生成架构四代演进、单塔混训中的掩码/mRoPE 陷阱与理解/扩散梯度博弈
+- [从 RLHF (PPO) 到 DPO 与 GRPO：大模型后训练偏好优化的演进逻辑](./dpo-grpo-and-preference-optimization.md) - *Nov 16, 2026* - 对比三代后训练算法在显存、在线探索与防 Reward Hacking 上的底层取舍
 
-- [从多视角 Light Stage 到 3DGS 情感数字人：影棚光场采集、动态网格追踪与风格解耦](./light-stage-3dgs-talking-avatar.md) - *May 18, 2026* - 记录多视角光场影棚数据构建、UV 绑定 3DGS 人头重建、情感口型解耦与低延迟推理实践
+- [Transformer 中的 Attention Sink：为什么模型总爱盯着第一个无关紧要的 Token？](./attention-sink-and-streaming-llm.md) - *Nov 5, 2026* - 从 Softmax 概率质量守恒拆解 Attention Sink 成因、StreamingLLM 与多模态图文注意力稀释
+
+- [多模态后训练与 LoRA 微调知识点：视觉判别保持、偏好对齐与评测防 Hack](./vlm-post-train-repair-lora.md) - *Oct 28, 2026* - 讨论 LoRA 定向微调下的能力漂移、Goodhart 定律与参照式评测闭环
+
+- [大规模多模态数据工程：去重、质量过滤与“数据分布决定上限”](./multimodal-data-curation-dedup-and-filtering.md) - *Oct 18, 2026* - 梳理 SSCD 语义去重防雪球、多维解耦质量过滤以及 PT→CT→SFT 的数据漏斗逻辑
+
+- [从 DUSt3R 到 VGGT：前馈式 3D 几何重建到底省掉了什么，又把代价转到了哪里？](./vggt-and-multi-view-3d-geometry.md) - *Oct 8, 2026* - 对比传统 SfM 与前馈式 Alternating-Attention 3D 重建的精度、算力转移与下游价值
+
+- [图像生成评测指标全景：FID、CLIPScore、GenEval 与 VLM-as-a-Judge 的优缺点](./t2i-evaluation-benchmarks-fid-clip-geneval.md) - *Sep 24, 2026* - 拆解分布距离、组合指令验证、Reward Model 与 Checklist 裁判各自的适用边界
+
+- [多模态联合训练的底层 Infra 知识点：mask-scatter 打包、Block Mask 与 MFU/HFU](./multimodal-training-infra-mask-scatter-fa3.md) - *Sep 12, 2026* - 从 `concat/split` 到 `mask-scatter` 变长打包、FA3 块掩码融合，以及 MFU 与 HFU 的口径差异
+
+- [现代视觉基础模型对比：CLIP、SigLIP 与 DINOv2 的表征差异与选型直觉](./siglip-and-dinov2-visual-representations.md) - *Sep 3, 2026* - 为什么语言监督擅长抽象语义与文字、纯视觉自蒸馏擅长局部空间几何
+
+- [大模型推理加速框架解析：vLLM PagedAttention、SGLang RadixAttention 与 CUDA Graph](./vllm-sglang-pagedattention-radixattention.md) - *Aug 26, 2026* - 拆解分页 KV Cache、基数树前缀复用和 CUDA Graph 如何解决推理显存与调度瓶颈
+
+- [稀疏 MoE 架构核心原理：Top-K 路由、无辅助损失负载均衡与 Expert Parallelism](./sparse-moe-routing-and-load-balancing.md) - *Aug 15, 2026* - 细粒度专家切分、Auxiliary-Loss-Free 动态偏置均衡与 All-to-All 通信优化
+
+- [从像素 MSE 到 LPIPS 与 PatchGAN：图像重建解码器的感知损失原理](./perceptual-loss-lpips-and-gan-in-vae.md) - *Aug 4, 2026* - 为什么纯 MSE 必然发糊，以及特征空间感知损失与局部判别器如何找回高频纹理
+
+- [统一多模态理解与生成架构演进：从外挂 DiT、离散 VQ 到单流 Transfusion](./unified-multimodal-transfusion-moe.md) - *Jul 26, 2026* - 梳理四代多模态架构的演进逻辑、单流混合注意力与稀疏专家软分工
+
+- [多任务与多模态联合训练中的梯度冲突：尺度失衡、PCGrad 与损失配比知识点](./multimodal-loss-balancing-and-gradient-conflict.md) - *Jul 15, 2026* - 理解离散交叉熵与连续回归在共享主干上的梯度量级差、方向冲突与解耦策略
+
+- [Muon 优化器与 Newton-Schulz 正交化：大模型训练中的收益与数值稳定性](./muon-optimizer-and-numerical-stability.md) - *Jul 6, 2026* - 从梯度矩阵谱结构看 Muon 为何收敛更快，以及正交化迭代对底层数值扰动的敏感性
+
+- [重建 PSNR 越高就越好生成吗？浅谈 VAE 的可扩散性（Diffusability）](./vae-diffusability-vs-reconstruction.md) - *Jun 27, 2026* - 解析像素重建与隐空间可扩散性的背离，以及 VF 语义对齐与代理指标交叉验证
+
+- [Representation Forcing：当自回归先预测视觉表征再驱动扩散生成](./representation-forcing-and-unified-generation.md) - *Jun 16, 2026* - 探讨用语义表征 token 桥接自回归规划与扩散渲染的序列组织与训练稳定机制
+
+- [多模态大模型的位置编码设计：从 1D RoPE 到视觉交错 mRoPE](./mrope-multimodal-positional-encoding.md) - *Jun 5, 2026* - 解析时间/高/宽三轴频率通道分配陷阱，以及交错排布为何能稳定单塔多模态收敛
+
+- [视觉 Tokenizer 的码本坍缩诊断：利用率、局部跳变率与单图归一化熵](./vq-codebook-collapse-and-metrics.md) - *May 28, 2026* - 为什么只看全局利用率容易误判，以及 VQ Bottleneck 与三阶段渐进训练思路
+
+- [从多视角 Light Stage 到 3DGS 数字人：光场采集、动态网格追踪与表情解耦原理](./light-stage-3dgs-talking-avatar.md) - *May 18, 2026* - 梳理多视角光场影棚、FLAME 拓扑动态网格追踪、UV 绑定 3DGS 与口型情绪解耦
+
+- [Flow Matching 与 Rectified Flow：为什么新一代图像生成都在告别 DDPM](./flow-matching-and-rectified-flow.md) - *May 6, 2026* - 从弯曲 SDE 路径到线性插值速度场，解析 Flow Matching 与 Reflow 轨迹拉直
 
 - [Consistency Model 与 Latent Consistency Model：扩散模型的少步生成革命](./lcm-consistency-model.md) - *Apr 23, 2026* - 从单步生成的理论基石到 LCM-LoRA 的即插即用加速，解析扩散模型的少步生成范式
 
@@ -48,9 +84,9 @@ layout: doc
 
 - [SoulX-FlashTalk & FlashHead：消费级 GPU 实时数字人技术](./soulx-flashtalk-flashhead.md) - *Mar 30, 2026* - Soul App AI Lab 开源的两个实时数字人项目，14B 云端高质量与 1.3B 消费级实时方案
 
-- [AutoResearch: 让 AI Agent 自主进行深度学习研究](./autoresearch-karpathy.md) - *Feb 15, 2026* - Andrej Karpathy 的实验性项目，探索让 AI Agent 自主进行深度学习研究
-
 - [Building AI Agents: A Comprehensive Guide](./agent-development-guide.md) - *Feb 28, 2026* - 深入探讨 AI Agent 架构，包括 ReAct、Plan-and-Execute 和 Multi-Agent 模式
+
+- [AutoResearch: 让 AI Agent 自主进行深度学习研究](./autoresearch-karpathy.md) - *Feb 15, 2026* - Andrej Karpathy 的实验性项目，探索让 AI Agent 自主进行深度学习研究
 
 ## 工具 & 教程
 

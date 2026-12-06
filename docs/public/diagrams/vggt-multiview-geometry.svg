@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 240" width="100%">
+
+  <defs>
+    <style>
+      .bg { fill: #121217; stroke: #272734; stroke-width: 1.2; }
+      .card { fill: #191922; stroke: #2f2f40; stroke-width: 1.1; }
+      .card-v { fill: #1f1933; stroke: #8b5cf6; stroke-width: 1.3; }
+      .card-c { fill: #13222e; stroke: #38bdf8; stroke-width: 1.2; }
+      .card-g { fill: #13261f; stroke: #34d399; stroke-width: 1.2; }
+      .card-a { fill: #262013; stroke: #fbbf24; stroke-width: 1.2; }
+      .title { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; fill: #f8fafc; }
+      .h { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; fill: #f1f5f9; }
+      .t { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; fill: #cbd5e1; }
+      .m { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 10.5px; fill: #94a3b8; }
+      .v { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: #c4b5fd; }
+      .c { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: #7dd3fc; }
+      .g { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: #6ee7b7; }
+      .a { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: #fcd34d; }
+      .arr { stroke: #64748b; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .arr-v { stroke: #8b5cf6; stroke-width: 1.6; fill: none; marker-end: url(#arrow-v); }
+      .arr-c { stroke: #38bdf8; stroke-width: 1.6; fill: none; marker-end: url(#arrow-c); }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-v" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#8b5cf6"/>
+    </marker>
+    <marker id="arrow-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+
+<rect x="1" y="1" width="818" height="238" rx="12" class="bg"/>
+
+  <text x="24" y="34" class="title">前馈式多视角 3D 几何重建（VGGT）与下游应用示意</text>
+  <rect x="24" y="64" width="150" height="118" rx="8" class="card-c"/>
+  <text x="99" y="100" text-anchor="middle" class="c">多视角图像序列</text>
+  <text x="99" y="122" text-anchor="middle" class="m">I_1, I_2, ..., I_N</text>
+  <text x="99" y="144" text-anchor="middle" class="m">无需预知相机位姿</text>
+  <line x1="174" y1="123" x2="210" y2="123" class="arr-c"/>
+
+  <rect x="212" y="64" width="196" height="118" rx="8" class="card-v"/>
+  <text x="310" y="96" text-anchor="middle" class="v">Alternating-Attention</text>
+  <text x="310" y="116" text-anchor="middle" class="v">Transformer 主干</text>
+  <text x="310" y="142" text-anchor="middle" class="m">帧内局部注意力</text>
+  <text x="310" y="160" text-anchor="middle" class="m">交替 跨视角全局注意力</text>
+
+  <line x1="408" y1="92" x2="452" y2="82" class="arr-v"/>
+  <line x1="408" y1="123" x2="452" y2="123" class="arr-v"/>
+  <line x1="408" y1="154" x2="452" y2="164" class="arr-v"/>
+
+  <rect x="454" y="60" width="152" height="38" rx="6" class="card-a"/>
+  <text x="530" y="83" text-anchor="middle" class="a">相机内外参 (R, t, K)</text>
+  <rect x="454" y="104" width="152" height="38" rx="6" class="card-g"/>
+  <text x="530" y="127" text-anchor="middle" class="g">稠密深度图 &amp; 3D 点图</text>
+  <rect x="454" y="148" width="152" height="38" rx="6" class="card-c"/>
+  <text x="530" y="171" text-anchor="middle" class="c">跨视角 3D 点追踪</text>
+
+  <line x1="606" y1="123" x2="640" y2="123" class="arr"/>
+  <rect x="642" y="64" width="154" height="118" rx="8" class="card"/>
+  <text x="719" y="98" text-anchor="middle" class="h">几何先验应用</text>
+  <text x="719" y="122" text-anchor="middle" class="m">• 3D 场景快速重建</text>
+  <text x="719" y="142" text-anchor="middle" class="m">• 视角变化量化筛选</text>
+  <text x="719" y="162" text-anchor="middle" class="m">• 相机可控视频生成</text>
+  <text x="24" y="216" class="m">单次前向秒级输出全部 3D 属性，摆脱传统 COLMAP / SfM 耗时迭代优化</text>
+
+</svg>
