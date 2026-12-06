@@ -4,6 +4,9 @@
 
 > 在多模态理解（VLM）、图像检索、风格分类与视觉生成对齐中，视觉编码器的选型几乎决定了上游表征的天花板。CLIP、SigLIP 与 DINOv2 代表了两条截然不同的视觉预训练哲学。
 
+
+![CLIP Softmax 与 SigLIP Sigmoid 对比](/diagrams/clip-vs-siglip-loss.svg)
+
 ## 一、CLIP 与 SigLIP：语言监督的语义对齐路线
 
 ### 1. CLIP（Softmax Contrastive Learning）

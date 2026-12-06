@@ -10,6 +10,9 @@
 
 **Representation Forcing（RF）** 正是围绕这一互补性提出的一种统一训练范式。
 
+
+![Representation Forcing 统一序列组织](/diagrams/representation-forcing-sequence.svg)
+
 ## 序列组织方式
 
 在单一 Transformer 序列中，RF 将生成过程自然拆解为“先构思语义表征，再执行像素/潜空间扩散”两个连续阶段：

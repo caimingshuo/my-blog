@@ -4,6 +4,9 @@
 
 很多人知道 FlashAttention 快是因为“不用把 `N × N` 的注意力矩阵写回 HBM”，但为什么到了 Hopper（H100）架构上，FlashAttention-2 往往只能打满不到一半的硬件峰值算力，而 **FlashAttention-3** 能把利用率再推高一大截？答案不在数学公式里，而在 **GPU 微架构的异步执行模型**里。
 
+
+![FA2 同步串行与 FA3 Hopper 异步流水线对比](/diagrams/fa3-hopper-pipeline.svg)
+
 ## 一、FlashAttention-2 在 Hopper 上为什么吃不满算力？
 
 FlashAttention-1/2 的核心突破是 **IO-Aware Tiling（分块计算 + Online Softmax）**，把 HBM 访存复杂度从平方级降到线性级。但在 Hopper 架构上，硬件引入了两个强大的新特性：

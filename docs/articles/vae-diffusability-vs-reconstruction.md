@@ -6,6 +6,9 @@
 
 在很长一段时间里，评估图像 VAE 的标准几乎完全围绕“重建质量”展开：PSNR、SSIM、LPIPS 和 rFID。但随着扩散模型和统一多模态基座的规模化，研究者越来越清楚地意识到：**重建保真度（Reconstruction）和可扩散性（Diffusability）是两个截然不同的维度。**
 
+
+![VAE 重建保真度与可扩散性帕累托权衡](/diagrams/vae-reconstruction-vs-diffusability.svg)
+
 ## 什么是可扩散性（Diffusability）？
 
 简单说，**可扩散性衡量的是 VAE 编码出的隐空间分布，对扩散/流匹配模型来说有多“好学”**。

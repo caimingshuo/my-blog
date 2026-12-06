@@ -4,6 +4,9 @@
 
 > 高保真三维数字人的核心技术栈涵盖三个关键环节：**多视角光场采集（Light Stage）**、**拓扑一致的动态网格追踪**，以及**基于 UV 空间绑定的 3D Gaussian Splatting 渲染与表情解耦**。
 
+
+![多视角 Light Stage 到 3DGS 数字人管线](/diagrams/light-stage-3dgs-pipeline.svg)
+
 ## 一、为什么多视角光场采集对 3D 人脸建模如此重要？
 
 相比开放域单目视频，多视角光场影棚（Light Stage）在几何与材质重建上提供了单目数据无法替代的监督信号：

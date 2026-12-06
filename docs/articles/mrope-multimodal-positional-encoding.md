@@ -6,6 +6,9 @@
 
 旋转位置编码（RoPE）已成为现代大语言模型的标配，它通过在不同维度对上施加不同频率的复数旋转，让点积注意力天然编码相对位置距离。但当一个 Transformer 同时处理文本与图像（甚至多图编辑与视频）时，1D RoPE 显然不够用了——它无法表达图像中“上下相邻”的二维几何关系。
 
+
+![RoPE 频率衰减与 mRoPE 交错排布对比](/diagrams/mrope-frequency-interleave.svg)
+
 ## 多模态 RoPE（mRoPE）的基本思想
 
 为了在一个统一序列里同时兼容 1D 文本和 2D/3D 视觉，**mRoPE（Multimodal Rotary Position Embedding）** 将每个注意力头的维度通道切分成若干组，分别编码三个坐标轴：

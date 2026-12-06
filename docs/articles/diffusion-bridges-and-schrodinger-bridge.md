@@ -6,6 +6,9 @@
 
 这正是 **Diffusion Bridge（扩散桥）** 与 **Schrödinger Bridge（薛定谔桥）** 试图回答的核心问题。
 
+
+![布朗桥随机轨迹与方差包络](/diagrams/diffusion-bridge-envelope.svg)
+
 ## 一、从“噪声 → 数据”到“分布 A → 分布 B”
 
 在随机过程里，**桥过程（Bridge Process）** 指的是把起点 `x_0` 和终点 `x_T` 同时钉死的随机轨迹。

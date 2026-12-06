@@ -1,99 +1,84 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 310" width="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 290" width="100%">
 
   <defs>
     <style>
-      .bg { fill: #121217; stroke: #272734; stroke-width: 1.2; }
-      .card { fill: #191922; stroke: #2f2f40; stroke-width: 1.1; }
-      .card-v { fill: #1f1933; stroke: #8b5cf6; stroke-width: 1.3; }
-      .card-c { fill: #13222e; stroke: #38bdf8; stroke-width: 1.2; }
-      .card-g { fill: #13261f; stroke: #34d399; stroke-width: 1.2; }
-      .card-a { fill: #262013; stroke: #fbbf24; stroke-width: 1.2; }
-      .title { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; fill: #f8fafc; }
-      .h { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; fill: #f1f5f9; }
-      .t { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; fill: #cbd5e1; }
-      .m { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 10.5px; fill: #94a3b8; }
-      .v { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: #c4b5fd; }
-      .c { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: #7dd3fc; }
-      .g { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: #6ee7b7; }
-      .a { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: #fcd34d; }
-      .arr { stroke: #64748b; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
-      .arr-v { stroke: #8b5cf6; stroke-width: 1.6; fill: none; marker-end: url(#arrow-v); }
-      .arr-c { stroke: #38bdf8; stroke-width: 1.6; fill: none; marker-end: url(#arrow-c); }
+      .paper { fill: #fbfcfd; stroke: #e2e8f0; stroke-width: 1.2; }
+      .axis { stroke: #334155; stroke-width: 1.3; fill: none; marker-end: url(#arr-k); }
+      .grid { stroke: #e2e8f0; stroke-width: 0.8; stroke-dasharray: 3,3; fill: none; }
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.1; }
+      .box-b { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.2; }
+      .box-r { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.2; }
+      .box-g { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.2; }
+      .box-a { fill: #fffbeb; stroke: #d97706; stroke-width: 1.2; }
+      .box-p { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 1.2; }
+      .title { font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif; font-size: 14.5px; font-weight: 600; fill: #0f172a; }
+      .h { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 12.5px; font-weight: 600; fill: #1e293b; }
+      .t { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; fill: #334155; }
+      .m { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 10px; fill: #64748b; }
+      .b { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #1d4ed8; }
+      .r { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .g { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #15803d; }
+      .a { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b45309; }
+      .p { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #6d28d9; }
+      .arr { stroke: #475569; stroke-width: 1.3; fill: none; marker-end: url(#arr-k); }
+      .arr-b { stroke: #2563eb; stroke-width: 1.5; fill: none; marker-end: url(#arr-b); }
+      .arr-r { stroke: #dc2626; stroke-width: 1.5; fill: none; marker-end: url(#arr-r); }
+      .arr-g { stroke: #16a34a; stroke-width: 1.5; fill: none; marker-end: url(#arr-g); }
     </style>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b"/>
+    <marker id="arr-k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
     </marker>
-    <marker id="arrow-v" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#8b5cf6"/>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb"/>
     </marker>
-    <marker id="arrow-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#38bdf8"/>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#16a34a"/>
     </marker>
   </defs>
 
-<rect x="1" y="1" width="818" height="308" rx="12" class="bg"/>
+<rect x="1" y="1" width="778" height="288" rx="10" class="paper"/>
 
-  <text x="24" y="34" class="title">mask-scatter 变长打包与 Transfusion 混合块注意力掩码</text>
+  <text x="24" y="32" class="title">图：mask-scatter 变长打包与 Transfusion 混合块注意力掩码</text>
+  <rect x="24" y="52" width="424" height="216" rx="6" class="box"/>
+  <text x="40" y="74" class="h">1. mask-scatter 原地回填</text>
+  <rect x="40" y="88" width="118" height="32" rx="4" class="box-b"/><text x="99" y="108" text-anchor="middle" class="b">参考图特征</text>
+  <rect x="174" y="88" width="118" height="32" rx="4" class="box-g"/><text x="233" y="108" text-anchor="middle" class="g">加噪图特征</text>
+  <rect x="308" y="88" width="122" height="32" rx="4" class="box-a"/><text x="369" y="108" text-anchor="middle" class="a">文本 Embedding</text>
+  <line x1="99" y1="120" x2="146" y2="152" class="arr-b"/>
+  <line x1="233" y1="120" x2="278" y2="152" class="arr-g"/>
+  <line x1="369" y1="120" x2="360" y2="152" class="arr"/>
+  <text x="235" y="142" text-anchor="middle" class="m">按布尔掩码原地 masked_scatter</text>
+  <rect x="40" y="156" width="390" height="38" rx="5" class="box-p"/>
+  <rect x="48" y="162" width="60" height="26" rx="3" class="box-a"/><text x="78" y="179" text-anchor="middle" class="a">Text 1</text>
+  <rect x="114" y="162" width="78" height="26" rx="3" class="box-b"/><text x="153" y="179" text-anchor="middle" class="b">Ref Img</text>
+  <rect x="198" y="162" width="52" height="26" rx="3" class="box-a"/><text x="224" y="179" text-anchor="middle" class="a">Text 2</text>
+  <rect x="256" y="162" width="88" height="26" rx="3" class="box-g"/><text x="300" y="179" text-anchor="middle" class="g">Gen Img</text>
+  <rect x="350" y="162" width="72" height="26" rx="3" class="box"/><text x="386" y="179" text-anchor="middle" class="m">Sample 2</text>
+  <text x="40" y="218" class="t">• 原生支持单序列多图编辑与变长打包</text>
+  <text x="40" y="238" class="t">• 输出按掩码索引，分别送入 LM / Diffusion Head</text>
+  <text x="40" y="256" class="m">• 消除 cat/split 拷贝开销，统一 FLOPs 统计</text>
 
-  <rect x="24" y="54" width="445" height="232" rx="8" class="card"/>
-  <text x="40" y="78" class="h">1. mask-scatter 原地回填（替代反复 concat / split）</text>
-  <rect x="40" y="94" width="130" height="34" rx="5" class="card-c"/>
-  <text x="105" y="115" text-anchor="middle" class="c">参考图特征 (ViT)</text>
-  <rect x="190" y="94" width="130" height="34" rx="5" class="card-g"/>
-  <text x="255" y="115" text-anchor="middle" class="g">加噪图特征 (VAE)</text>
-  <rect x="340" y="94" width="112" height="34" rx="5" class="card-a"/>
-  <text x="396" y="115" text-anchor="middle" class="a">文本 Embedding</text>
-
-  <line x1="105" y1="128" x2="155" y2="162" class="arr-c"/>
-  <line x1="255" y1="128" x2="295" y2="162" class="arr-v"/>
-  <line x1="396" y1="128" x2="385" y2="162" class="arr"/>
-  <text x="246" y="150" text-anchor="middle" class="m">按 cond_mask / gen_mask 原地 masked_scatter</text>
-
-  <rect x="40" y="166" width="412" height="42" rx="6" class="card-v"/>
-  <rect x="48" y="173" width="66" height="28" rx="4" class="card-a"/>
-  <text x="81" y="191" text-anchor="middle" class="a">Text 1</text>
-  <rect x="120" y="173" width="84" height="28" rx="4" class="card-c"/>
-  <text x="162" y="191" text-anchor="middle" class="c">Ref Img</text>
-  <rect x="210" y="173" width="52" height="28" rx="4" class="card-a"/>
-  <text x="236" y="191" text-anchor="middle" class="a">Text 2</text>
-  <rect x="268" y="173" width="94" height="28" rx="4" class="card-g"/>
-  <text x="315" y="191" text-anchor="middle" class="g">Gen Img</text>
-  <rect x="368" y="173" width="76" height="28" rx="4" class="card"/>
-  <text x="406" y="191" text-anchor="middle" class="m">Sample 2</text>
-
-  <text x="40" y="232" class="t">• 单条序列原生支持多图参考、编辑与 T2I 混训</text>
-  <text x="40" y="252" class="t">• 算 Loss 时按掩码直接索引，分别送入 LM / Diffusion Head</text>
-  <text x="40" y="272" class="m">• 消除 cat/split 拷贝开销，统一跨模态 FLOPs 与负载均衡统计</text>
-
-  <rect x="488" y="54" width="308" height="232" rx="8" class="card"/>
-  <text x="504" y="78" class="h">2. FA3 Block Mask（单次 Kernel）</text>
-  <g transform="translate(528, 96)">
-    <rect x="0" y="0" width="144" height="144" fill="#0f0f15" stroke="#2f2f40"/>
-    <!-- Causal text block 1 -->
-    <polygon points="0,0 36,36 0,36" fill="#fbbf24" opacity="0.65"/>
-    <!-- Ref img bidirectional block -->
-    <rect x="0" y="36" width="36" height="44" fill="#fbbf24" opacity="0.28"/>
-    <rect x="36" y="36" width="44" height="44" fill="#38bdf8" opacity="0.65"/>
-    <!-- Text 2 + Gen img bidirectional -->
-    <rect x="0" y="80" width="80" height="22" fill="#94a3b8" opacity="0.22"/>
-    <polygon points="80,80 102,102 80,102" fill="#fbbf24" opacity="0.65"/>
-    <rect x="0" y="102" width="102" height="42" fill="#94a3b8" opacity="0.22"/>
-    <rect x="102" y="102" width="42" height="42" fill="#34d399" opacity="0.72"/>
-    <line x1="0" y1="36" x2="144" y2="36" stroke="#272734"/>
-    <line x1="0" y1="80" x2="144" y2="80" stroke="#272734"/>
-    <line x1="0" y1="102" x2="144" y2="102" stroke="#272734"/>
-    <line x1="36" y1="0" x2="36" y2="144" stroke="#272734"/>
-    <line x1="80" y1="0" x2="80" y2="144" stroke="#272734"/>
-    <line x1="102" y1="0" x2="102" y2="144" stroke="#272734"/>
+  <rect x="466" y="52" width="290" height="216" rx="6" class="box"/>
+  <text x="482" y="74" class="h">2. FA3 Block Mask（单次 Kernel）</text>
+  <g transform="translate(494, 90)">
+    <rect x="0" y="0" width="136" height="136" fill="#f8fafc" stroke="#cbd5e1"/>
+    <polygon points="0,0 34,34 0,34" fill="#f59e0b" opacity="0.65"/>
+    <rect x="0" y="34" width="34" height="42" fill="#f59e0b" opacity="0.22"/>
+    <rect x="34" y="34" width="42" height="42" fill="#2563eb" opacity="0.62"/>
+    <rect x="0" y="76" width="76" height="20" fill="#94a3b8" opacity="0.22"/>
+    <polygon points="76,76 96,96 76,96" fill="#f59e0b" opacity="0.65"/>
+    <rect x="0" y="96" width="96" height="40" fill="#94a3b8" opacity="0.22"/>
+    <rect x="96" y="96" width="40" height="40" fill="#16a34a" opacity="0.65"/>
+    <line x1="0" y1="34" x2="136" y2="34" stroke="#cbd5e1"/><line x1="0" y1="76" x2="136" y2="76" stroke="#cbd5e1"/><line x1="0" y1="96" x2="136" y2="96" stroke="#cbd5e1"/>
+    <line x1="34" y1="0" x2="34" y2="136" stroke="#cbd5e1"/><line x1="76" y1="0" x2="76" y2="136" stroke="#cbd5e1"/><line x1="96" y1="0" x2="96" y2="136" stroke="#cbd5e1"/>
   </g>
-  <rect x="688" y="108" width="12" height="12" rx="2" fill="#fbbf24" opacity="0.75"/>
-  <text x="706" y="118" class="m">文本因果</text>
-  <rect x="688" y="132" width="12" height="12" rx="2" fill="#38bdf8" opacity="0.75"/>
-  <text x="706" y="142" class="m">参考图双向</text>
-  <rect x="688" y="156" width="12" height="12" rx="2" fill="#34d399" opacity="0.75"/>
-  <text x="706" y="166" class="m">生成图双向</text>
-  <rect x="688" y="180" width="12" height="12" rx="2" fill="#0f0f15" stroke="#475569"/>
-  <text x="706" y="190" class="m">遮蔽/隔离</text>
-  <text x="504" y="266" class="m">因果 + 图内全双向一次算完，免两次 Kernel</text>
+  <rect x="646" y="102" width="11" height="11" rx="2" fill="#f59e0b" opacity="0.75"/><text x="662" y="111" class="m">文本因果</text>
+  <rect x="646" y="124" width="11" height="11" rx="2" fill="#2563eb" opacity="0.75"/><text x="662" y="133" class="m">参考图双向</text>
+  <rect x="646" y="146" width="11" height="11" rx="2" fill="#16a34a" opacity="0.75"/><text x="662" y="155" class="m">生成图双向</text>
+  <rect x="646" y="168" width="11" height="11" rx="2" fill="#f8fafc" stroke="#94a3b8"/><text x="662" y="177" class="m">遮蔽/隔离</text>
+  <text x="482" y="250" class="m">一次 Kernel 算完混合掩码，免两次访存</text>
 
 </svg>

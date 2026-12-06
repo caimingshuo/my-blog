@@ -4,6 +4,9 @@
 
 > 怎么科学地判断一个图像生成模型“变好了”？从经典的分布距离指标到现代多模态大模型裁判，每种评测方法都只照亮了真实画质的某一个侧面。
 
+
+![图像生成分层评测体系](/diagrams/t2i-eval-stratified.svg)
+
 ## 一、分布统计类指标：FID 与 rFID
 
 **FID（Fréchet Inception Distance）** 用预训练 Inception-v3 提取真实图像集与生成图像集的特征，假设两者服从多元高斯分布并计算 Fréchet 距离。

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 250" width="100%">
+
+  <defs>
+    <style>
+      .paper { fill: #fbfcfd; stroke: #e2e8f0; stroke-width: 1.2; }
+      .axis { stroke: #334155; stroke-width: 1.3; fill: none; marker-end: url(#arr-k); }
+      .grid { stroke: #e2e8f0; stroke-width: 0.8; stroke-dasharray: 3,3; fill: none; }
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.1; }
+      .box-b { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.2; }
+      .box-r { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.2; }
+      .box-g { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.2; }
+      .box-a { fill: #fffbeb; stroke: #d97706; stroke-width: 1.2; }
+      .box-p { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 1.2; }
+      .title { font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif; font-size: 14.5px; font-weight: 600; fill: #0f172a; }
+      .h { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 12.5px; font-weight: 600; fill: #1e293b; }
+      .t { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; fill: #334155; }
+      .m { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 10px; fill: #64748b; }
+      .b { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #1d4ed8; }
+      .r { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .g { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #15803d; }
+      .a { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b45309; }
+      .p { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #6d28d9; }
+      .arr { stroke: #475569; stroke-width: 1.3; fill: none; marker-end: url(#arr-k); }
+      .arr-b { stroke: #2563eb; stroke-width: 1.5; fill: none; marker-end: url(#arr-b); }
+      .arr-r { stroke: #dc2626; stroke-width: 1.5; fill: none; marker-end: url(#arr-r); }
+      .arr-g { stroke: #16a34a; stroke-width: 1.5; fill: none; marker-end: url(#arr-g); }
+    </style>
+    <marker id="arr-k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#16a34a"/>
+    </marker>
+  </defs>
+
+<rect x="1" y="1" width="778" height="248" rx="10" class="paper"/>
+
+  <text x="24" y="32" class="title">图：FlashAttention-2 同步串行 vs FlashAttention-3 Hopper 异步流水线</text>
+  <text x="30" y="64" class="r">FA2（同步串行：算 Softmax 时 Tensor Core 空转）</text>
+  <rect x="110" y="74" width="70" height="26" rx="4" class="box-a"/><text x="145" y="91" text-anchor="middle" class="a">Load K,V</text>
+  <rect x="184" y="74" width="88" height="26" rx="4" class="box-b"/><text x="228" y="91" text-anchor="middle" class="b">GEMM QKᵀ</text>
+  <rect x="276" y="74" width="76" height="26" rx="4" class="box-r"/><text x="314" y="91" text-anchor="middle" class="r">Softmax</text>
+  <rect x="356" y="74" width="88" height="26" rx="4" class="box-b"/><text x="400" y="91" text-anchor="middle" class="b">GEMM PV</text>
+  <rect x="448" y="74" width="70" height="26" rx="4" class="box-a"/><text x="483" y="91" text-anchor="middle" class="a">Load 下块</text>
+  <text x="532" y="91" class="m">← 硬件单元轮流空等</text>
+
+  <text x="30" y="130" class="g">FA3（Warp 专职分工 + TMA 异步预取 + Ping-Pong 错峰重叠）</text>
+  <text x="30" y="158" class="m">Producer (TMA)</text>
+  <rect x="126" y="142" width="82" height="24" rx="4" class="box-a"/><text x="167" y="158" text-anchor="middle" class="a">Async Load 0</text>
+  <rect x="212" y="142" width="82" height="24" rx="4" class="box-a"/><text x="253" y="158" text-anchor="middle" class="a">Async Load 1</text>
+  <rect x="298" y="142" width="82" height="24" rx="4" class="box-a"/><text x="339" y="158" text-anchor="middle" class="a">Async Load 2</text>
+  <rect x="384" y="142" width="82" height="24" rx="4" class="box-a"/><text x="425" y="158" text-anchor="middle" class="a">Async Load 3</text>
+
+  <text x="30" y="190" class="m">Warpgroup 1</text>
+  <rect x="212" y="174" width="82" height="24" rx="4" class="box-b"/><text x="253" y="190" text-anchor="middle" class="b">WGMMA 0</text>
+  <rect x="298" y="174" width="72" height="24" rx="4" class="box-r"/><text x="334" y="190" text-anchor="middle" class="r">Softmax 0</text>
+  <rect x="374" y="174" width="82" height="24" rx="4" class="box-b"/><text x="415" y="190" text-anchor="middle" class="b">WGMMA 2</text>
+  <rect x="460" y="174" width="72" height="24" rx="4" class="box-r"/><text x="496" y="190" text-anchor="middle" class="r">Softmax 2</text>
+
+  <text x="30" y="222" class="m">Warpgroup 2</text>
+  <rect x="298" y="206" width="82" height="24" rx="4" class="box-g"/><text x="339" y="222" text-anchor="middle" class="g">WGMMA 1</text>
+  <rect x="384" y="206" width="72" height="24" rx="4" class="box-p"/><text x="420" y="222" text-anchor="middle" class="p">Softmax 1</text>
+  <rect x="460" y="206" width="82" height="24" rx="4" class="box-g"/><text x="501" y="222" text-anchor="middle" class="g">WGMMA 3</text>
+  <text x="562" y="202" class="b">Tensor Core 与 SFU</text>
+  <text x="562" y="218" class="b">全程错峰满载运行</text>
+
+</svg>

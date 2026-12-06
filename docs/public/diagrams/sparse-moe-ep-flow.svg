@@ -1,82 +1,75 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 260" width="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 240" width="100%">
 
   <defs>
     <style>
-      .bg { fill: #121217; stroke: #272734; stroke-width: 1.2; }
-      .card { fill: #191922; stroke: #2f2f40; stroke-width: 1.1; }
-      .card-v { fill: #1f1933; stroke: #8b5cf6; stroke-width: 1.3; }
-      .card-c { fill: #13222e; stroke: #38bdf8; stroke-width: 1.2; }
-      .card-g { fill: #13261f; stroke: #34d399; stroke-width: 1.2; }
-      .card-a { fill: #262013; stroke: #fbbf24; stroke-width: 1.2; }
-      .title { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; fill: #f8fafc; }
-      .h { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; fill: #f1f5f9; }
-      .t { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; fill: #cbd5e1; }
-      .m { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 10.5px; fill: #94a3b8; }
-      .v { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: #c4b5fd; }
-      .c { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: #7dd3fc; }
-      .g { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: #6ee7b7; }
-      .a { font-family: -apple-system, 'PingFang SC', 'DM Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: #fcd34d; }
-      .arr { stroke: #64748b; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
-      .arr-v { stroke: #8b5cf6; stroke-width: 1.6; fill: none; marker-end: url(#arrow-v); }
-      .arr-c { stroke: #38bdf8; stroke-width: 1.6; fill: none; marker-end: url(#arrow-c); }
+      .paper { fill: #fbfcfd; stroke: #e2e8f0; stroke-width: 1.2; }
+      .axis { stroke: #334155; stroke-width: 1.3; fill: none; marker-end: url(#arr-k); }
+      .grid { stroke: #e2e8f0; stroke-width: 0.8; stroke-dasharray: 3,3; fill: none; }
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.1; }
+      .box-b { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.2; }
+      .box-r { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.2; }
+      .box-g { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.2; }
+      .box-a { fill: #fffbeb; stroke: #d97706; stroke-width: 1.2; }
+      .box-p { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 1.2; }
+      .title { font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif; font-size: 14.5px; font-weight: 600; fill: #0f172a; }
+      .h { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 12.5px; font-weight: 600; fill: #1e293b; }
+      .t { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; fill: #334155; }
+      .m { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 10px; fill: #64748b; }
+      .b { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #1d4ed8; }
+      .r { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .g { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #15803d; }
+      .a { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b45309; }
+      .p { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #6d28d9; }
+      .arr { stroke: #475569; stroke-width: 1.3; fill: none; marker-end: url(#arr-k); }
+      .arr-b { stroke: #2563eb; stroke-width: 1.5; fill: none; marker-end: url(#arr-b); }
+      .arr-r { stroke: #dc2626; stroke-width: 1.5; fill: none; marker-end: url(#arr-r); }
+      .arr-g { stroke: #16a34a; stroke-width: 1.5; fill: none; marker-end: url(#arr-g); }
     </style>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b"/>
+    <marker id="arr-k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
     </marker>
-    <marker id="arrow-v" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#8b5cf6"/>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb"/>
     </marker>
-    <marker id="arrow-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#38bdf8"/>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#16a34a"/>
     </marker>
   </defs>
 
-<rect x="1" y="1" width="818" height="258" rx="12" class="bg"/>
+<rect x="1" y="1" width="778" height="238" rx="10" class="paper"/>
 
-  <text x="24" y="34" class="title">稀疏 MoE 路由、无辅助损失均衡与 Expert Parallelism 通信流</text>
-
-  <rect x="24" y="64" width="128" height="140" rx="8" class="card-c"/>
-  <text x="88" y="102" text-anchor="middle" class="c">Token 序列</text>
-  <text x="88" y="124" text-anchor="middle" class="m">文本 + 视觉 Patch</text>
-  <text x="88" y="150" text-anchor="middle" class="m">Router Score:</text>
-  <text x="88" y="168" text-anchor="middle" class="v">s_i + b_i (偏置)</text>
-  <text x="88" y="186" text-anchor="middle" class="m">无梯度动态均衡</text>
-
-  <line x1="152" y1="134" x2="188" y2="134" class="arr-v"/>
-  <text x="170" y="122" text-anchor="middle" class="m">Top-K</text>
-
-  <rect x="190" y="84" width="122" height="100" rx="8" class="card-a"/>
-  <text x="251" y="118" text-anchor="middle" class="a">All-to-All</text>
-  <text x="251" y="138" text-anchor="middle" class="t">Dispatch</text>
-  <text x="251" y="160" text-anchor="middle" class="m">按路由跨卡分发</text>
-
-  <line x1="312" y1="112" x2="352" y2="92" class="arr"/>
-  <line x1="312" y1="134" x2="352" y2="134" class="arr"/>
-  <line x1="312" y1="156" x2="352" y2="176" class="arr"/>
-
-  <rect x="354" y="62" width="154" height="44" rx="6" class="card-g"/>
-  <text x="431" y="88" text-anchor="middle" class="g">GPU 0 · Experts 0..k</text>
-  <rect x="354" y="112" width="154" height="44" rx="6" class="card-g"/>
-  <text x="431" y="138" text-anchor="middle" class="g">GPU 1 · Experts k..2k</text>
-  <rect x="354" y="162" width="154" height="44" rx="6" class="card-g"/>
-  <text x="431" y="188" text-anchor="middle" class="g">GPU N · Grouped GEMM</text>
-
-  <line x1="508" y1="92" x2="548" y2="112" class="arr"/>
-  <line x1="508" y1="134" x2="548" y2="134" class="arr"/>
-  <line x1="508" y1="176" x2="548" y2="156" class="arr"/>
-
-  <rect x="550" y="84" width="116" height="100" rx="8" class="card-a"/>
-  <text x="608" y="118" text-anchor="middle" class="a">All-to-All</text>
-  <text x="608" y="138" text-anchor="middle" class="t">Combine</text>
-  <text x="608" y="160" text-anchor="middle" class="m">回传加权聚合</text>
-
-  <line x1="666" y1="134" x2="696" y2="134" class="arr-v"/>
-
-  <rect x="698" y="76" width="98" height="116" rx="8" class="card-v"/>
-  <text x="747" y="116" text-anchor="middle" class="v">+ Shared</text>
-  <text x="747" y="136" text-anchor="middle" class="v">Experts</text>
-  <text x="747" y="162" text-anchor="middle" class="m">残差输出</text>
-
-  <text x="24" y="236" class="m">关键优化点：通信-计算 Overlap 掩盖 All-to-All 延迟 · 融合 Grouped GEMM 提升小 M 矩阵乘算力利用率</text>
+  <text x="24" y="32" class="title">图：稀疏 MoE 路由、无辅助损失均衡与 Expert Parallelism 通信流</text>
+  <rect x="24" y="58" width="122" height="132" rx="6" class="box-b"/>
+  <text x="85" y="92" text-anchor="middle" class="b">Token 序列</text>
+  <text x="85" y="114" text-anchor="middle" class="m">Router Score:</text>
+  <text x="85" y="134" text-anchor="middle" class="p">s_i + b_i</text>
+  <text x="85" y="156" text-anchor="middle" class="m">无梯度偏置均衡</text>
+  <line x1="146" y1="124" x2="180" y2="124" class="arr-b"/>
+  <rect x="182" y="76" width="112" height="96" rx="6" class="box-a"/>
+  <text x="238" y="110" text-anchor="middle" class="a">All-to-All</text>
+  <text x="238" y="128" text-anchor="middle" class="t">Dispatch</text>
+  <text x="238" y="150" text-anchor="middle" class="m">按路由跨卡分发</text>
+  <line x1="294" y1="104" x2="332" y2="84" class="arr"/>
+  <line x1="294" y1="124" x2="332" y2="124" class="arr"/>
+  <line x1="294" y1="144" x2="332" y2="164" class="arr"/>
+  <rect x="334" y="58" width="148" height="40" rx="5" class="box-g"/><text x="408" y="82" text-anchor="middle" class="g">GPU 0 · Experts 0..k</text>
+  <rect x="334" y="104" width="148" height="40" rx="5" class="box-g"/><text x="408" y="128" text-anchor="middle" class="g">GPU 1 · Experts k..2k</text>
+  <rect x="334" y="150" width="148" height="40" rx="5" class="box-g"/><text x="408" y="174" text-anchor="middle" class="g">GPU N · Grouped GEMM</text>
+  <line x1="482" y1="84" x2="520" y2="104" class="arr"/>
+  <line x1="482" y1="124" x2="520" y2="124" class="arr"/>
+  <line x1="482" y1="164" x2="520" y2="144" class="arr"/>
+  <rect x="522" y="76" width="110" height="96" rx="6" class="box-a"/>
+  <text x="577" y="110" text-anchor="middle" class="a">All-to-All</text>
+  <text x="577" y="128" text-anchor="middle" class="t">Combine</text>
+  <text x="577" y="150" text-anchor="middle" class="m">回传加权聚合</text>
+  <line x1="632" y1="124" x2="660" y2="124" class="arr-b"/>
+  <rect x="662" y="70" width="94" height="108" rx="6" class="box-p"/>
+  <text x="709" y="112" text-anchor="middle" class="p">+ Shared</text>
+  <text x="709" y="130" text-anchor="middle" class="p">Experts</text>
+  <text x="709" y="154" text-anchor="middle" class="m">残差输出</text>
+  <text x="24" y="218" class="m">优化要点：All-to-All 通信-计算重叠（Overlap） + 融合 Grouped GEMM 提升小 M 矩阵乘算力利用率</text>
 
 </svg>
