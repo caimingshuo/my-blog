@@ -17,7 +17,7 @@ export default defineConfig({
     
     footer: {
       message: 'Built with VitePress',
-      copyright: 'Copyright © 2025 Mingshuo'
+      copyright: 'Copyright © 2025–2026 Mingshuo'
     },
     
     search: {

@@ -24,9 +24,19 @@ layout: doc
 
 ## AI & 技术
 
-- [Harness AI Agent：DevOps 智能化的下一代范式](./harness-ai-agent.md) - *Apr 22, 2026* - Harness 平台的 AI Agent 体系，从 Pipeline 自动生成到自主运维的 DevOps 智能化实践
+- [告别独立 VAE？可逆表征自编码器（R²AE）与语义直连像素的共享速度场探索](./reversible-representation-autoencoder-r2ae.md) - *Dec 2, 2026* - 用单一共享速度场实现双向编码与解码，解析双峰端点锚定、Reflow 轨迹拉直与单步加噪适配
+
+- [模型更新之后什么会留下来？多模态评测、视觉判别与 VLM 后训练修复的思考](./vlm-post-train-repair-lora.md) - *Oct 28, 2026* - 剖析代理指标 Hack、参照式评测闭环、几何/精排数据工程与 VLM Repair LoRA 下的能力存留
+
+- [多模态联合训练的底层 Infra 实践：mask-scatter 变长打包、FA3 Block Mask 与 MFU/HFU 拆解](./multimodal-training-infra-mask-scatter-fa3.md) - *Sep 12, 2026* - 从 `concat/split` 到 `mask-scatter` 统一打包、FA3 块掩码融合、MFU/HFU 口径与异构算力精度对齐
+
+- [统一多模态理解与生成架构演进：从离散 VQ 自回归到稀疏 MoE + 单流 Transfusion](./unified-multimodal-transfusion-moe.md) - *Jul 26, 2026* - 梳理多模态生成架构四代演进、单塔混训中的掩码/mRoPE 陷阱与理解/扩散梯度博弈
+
+- [从多视角 Light Stage 到 3DGS 情感数字人：影棚光场采集、动态网格追踪与风格解耦](./light-stage-3dgs-talking-avatar.md) - *May 18, 2026* - 记录多视角光场影棚数据构建、UV 绑定 3DGS 人头重建、情感口型解耦与低延迟推理实践
 
 - [Consistency Model 与 Latent Consistency Model：扩散模型的少步生成革命](./lcm-consistency-model.md) - *Apr 23, 2026* - 从单步生成的理论基石到 LCM-LoRA 的即插即用加速，解析扩散模型的少步生成范式
+
+- [Harness AI Agent：DevOps 智能化的下一代范式](./harness-ai-agent.md) - *Apr 22, 2026* - Harness 平台的 AI Agent 体系，从 Pipeline 自动生成到自主运维的 DevOps 智能化实践
 
 - [从 Tool Use 到 World Model：Agent 为什么开始需要“内在模拟器”](./tool-use-to-world-model.md) - *Apr 19, 2026* - 讨论 Agent 从被动调用工具走向主动预测环境、规划长期行动的关键转折
 
