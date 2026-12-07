@@ -45,20 +45,25 @@ export function useSearchOpen(): boolean {
 const typingIn = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
 
-/** ⌘K, Ctrl+K and "/" ask for the search from anywhere on the page. Called by an island that is on every page. */
+/**
+ * ⌘K, Ctrl+K and "/" ask for the search from anywhere on the page. Called by an island that is
+ * on every page. The keys are taken as they come into the window and are not passed on:
+ * VitePress's own search box listens for the same ones (its button in the bar is hidden, its
+ * listener is not), and would open on top of this one.
+ */
 export function useSearchKeys() {
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       const plain = !event.altKey
-      if ((event.metaKey || event.ctrlKey) && plain && event.key.toLowerCase() === 'k') {
-        event.preventDefault()
-        searchState.show()
-      } else if (event.key === '/' && plain && !event.metaKey && !event.ctrlKey && !typingIn(event.target)) {
-        event.preventDefault()
-        searchState.show()
-      }
+      const asks =
+        ((event.metaKey || event.ctrlKey) && plain && event.key.toLowerCase() === 'k') ||
+        (event.key === '/' && plain && !event.metaKey && !event.ctrlKey && !typingIn(event.target))
+      if (!asks) return
+      event.preventDefault()
+      event.stopPropagation()
+      searchState.show()
     }
-    window.addEventListener('keydown', down)
-    return () => window.removeEventListener('keydown', down)
+    window.addEventListener('keydown', down, true)
+    return () => window.removeEventListener('keydown', down, true)
   }, [])
 }

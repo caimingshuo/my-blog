@@ -18,6 +18,29 @@ import type { Root } from 'react-dom/client'
 
 type Island = Record<string, ComponentType<Record<string, unknown>>>
 
+/**
+ * The kit ships its stylesheet as a <style> inside every island it is rendered in.
+ * React in the browser looks for that stylesheet in the document by its data-href and,
+ * finding one, uses it instead of adding its own: with two islands on a page, the first
+ * to be taken over used the second one's, and threw it away with the rest of the markup
+ * when it took that one over too. So as each island mounts, its copy is moved to <head>
+ * without those attributes: it stays whatever React does (it is what the page shows
+ * before React comes, and without JavaScript), and React adds a copy of its own.
+ */
+function keepStylesheet(el: HTMLElement) {
+  const kept = [...document.head.querySelectorAll('style[data-glass-style]')].map((style) => style.getAttribute('data-glass-style') ?? '')
+  for (const style of el.querySelectorAll<HTMLStyleElement>('style[data-href]')) {
+    const names = (style.getAttribute('data-href') ?? '').split(/\s+/).filter(Boolean).sort()
+    // The same stylesheets are in every island that uses them (some bring more than others):
+    // a copy already kept that has all of these is enough.
+    if (!names.length || kept.some((has) => names.every((n) => has.split(/\s+/).includes(n)))) continue
+    style.removeAttribute('data-href')
+    style.removeAttribute('data-precedence')
+    style.setAttribute('data-glass-style', names.join(' '))
+    document.head.append(style)
+  }
+}
+
 export default defineComponent({
   name: 'ReactIsland',
   props: {
@@ -35,6 +58,7 @@ export default defineComponent({
       html = renderToString(createElement(module[props.name]))
     }
     onMounted(async () => {
+      keepStylesheet(el.value!)
       // What is on the screen already works; the glass may wait for the browser to be idle.
       await new Promise((done) =>
         'requestIdleCallback' in window ? window.requestIdleCallback(() => done(undefined), { timeout: 2000 }) : setTimeout(() => done(undefined), 300),
