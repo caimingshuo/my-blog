@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 250" width="100%">
+
+<defs>
+    <style>
+      .paper { fill: #fbfcfd; stroke: #e2e8f0; stroke-width: 1.2; }
+      .axis { stroke: #334155; stroke-width: 1.3; fill: none; marker-end: url(#arr-k); }
+      .grid { stroke: #e2e8f0; stroke-width: 0.8; stroke-dasharray: 3,3; fill: none; }
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.1; }
+      .box-b { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.2; }
+      .box-r { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.2; }
+      .box-g { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.2; }
+      .box-a { fill: #fffbeb; stroke: #d97706; stroke-width: 1.2; }
+      .box-p { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 1.2; }
+      .title { font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif; font-size: 14.5px; font-weight: 600; fill: #0f172a; }
+      .h { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 12.5px; font-weight: 600; fill: #1e293b; }
+      .t { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; fill: #334155; }
+      .m { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 10px; fill: #64748b; }
+      .b { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #1d4ed8; }
+      .r { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .g { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #15803d; }
+      .a { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b45309; }
+      .p { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #6d28d9; }
+      .arr { stroke: #475569; stroke-width: 1.3; fill: none; marker-end: url(#arr-k); }
+      .arr-b { stroke: #2563eb; stroke-width: 1.5; fill: none; marker-end: url(#arr-b); }
+      .arr-r { stroke: #dc2626; stroke-width: 1.5; fill: none; marker-end: url(#arr-r); }
+      .arr-g { stroke: #16a34a; stroke-width: 1.5; fill: none; marker-end: url(#arr-g); }
+    </style>
+    <marker id="arr-k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#16a34a"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="778" height="248" rx="10" class="paper"/>
+  <text x="24" y="32" text-anchor="start" class="title">图：训练数据加载链路，以及取下一批数据的延迟分布</text>
+  <rect x="24" y="56" width="64" height="34" rx="6" class="box"/>
+  <text x="56.0" y="77" text-anchor="middle" class="t">对象存储</text>
+  <line x1="88" y1="73" x2="95" y2="73" class="arr"/>
+  <rect x="96" y="56" width="64" height="34" rx="6" class="box-r"/>
+  <text x="128.0" y="77" text-anchor="middle" class="r">文件系统层</text>
+  <line x1="160" y1="73" x2="167" y2="73" class="arr"/>
+  <rect x="168" y="56" width="64" height="34" rx="6" class="box-r"/>
+  <text x="200.0" y="77" text-anchor="middle" class="r">列式读取</text>
+  <line x1="232" y1="73" x2="239" y2="73" class="arr"/>
+  <rect x="240" y="56" width="64" height="34" rx="6" class="box"/>
+  <text x="272.0" y="77" text-anchor="middle" class="t">解码</text>
+  <line x1="304" y1="73" x2="311" y2="73" class="arr"/>
+  <rect x="312" y="56" width="64" height="34" rx="6" class="box"/>
+  <text x="344.0" y="77" text-anchor="middle" class="t">预处理</text>
+  <line x1="376" y1="73" x2="383" y2="73" class="arr"/>
+  <rect x="384" y="56" width="64" height="34" rx="6" class="box"/>
+  <text x="416.0" y="77" text-anchor="middle" class="t">collate</text>
+  <line x1="448" y1="73" x2="455" y2="73" class="arr"/>
+  <rect x="456" y="56" width="64" height="34" rx="6" class="box-a"/>
+  <text x="488.0" y="77" text-anchor="middle" class="a">预取队列</text>
+  <line x1="520" y1="73" x2="527" y2="73" class="arr"/>
+  <rect x="528" y="56" width="64" height="34" rx="6" class="box"/>
+  <text x="560.0" y="77" text-anchor="middle" class="t">锁页内存</text>
+  <line x1="592" y1="73" x2="599" y2="73" class="arr"/>
+  <rect x="600" y="56" width="64" height="34" rx="6" class="box"/>
+  <text x="632.0" y="77" text-anchor="middle" class="t">拷贝到显存</text>
+  <line x1="664" y1="73" x2="671" y2="73" class="arr"/>
+  <rect x="672" y="56" width="50" height="34" rx="6" class="box-p"/>
+  <text x="697.0" y="77" text-anchor="middle" class="p">GPU</text>
+  <text x="24" y="106" text-anchor="start" class="r">红色的两环是那次的长尾所在：每次打开文件前先列一遍目录；一个 row group 3 GB 多。</text>
+  <text x="24" y="124" text-anchor="start" class="m">worker 进程并行地做前六步，每个 worker 提前准备 prefetch_factor 个批次；队列空了，GPU 就停。</text>
+  <text x="24" y="152" text-anchor="start" class="h">取下一批数据的延迟（对数坐标）</text>
+  <rect x="90" y="218" width="60" height="8" rx="2" class="box-b"/>
+  <text x="120" y="212" text-anchor="middle" class="b">几十 ms</text>
+  <text x="120" y="241" text-anchor="middle" class="m">P50</text>
+  <rect x="260" y="174" width="60" height="52" rx="2" class="box-a"/>
+  <text x="290" y="168" text-anchor="middle" class="a">几十 s</text>
+  <text x="290" y="241" text-anchor="middle" class="m">P99</text>
+  <rect x="430" y="164" width="60" height="62" rx="2" class="box-r"/>
+  <text x="460" y="158" text-anchor="middle" class="r">200 s 以上</text>
+  <text x="460" y="241" text-anchor="middle" class="m">max</text>
+  <line x1="60" y1="226" x2="520" y2="226" class="arr"/>
+  <text x="560" y="196" text-anchor="start" class="b">中位数正常：吞吐是够的</text>
+  <text x="560" y="212" text-anchor="start" class="r">长尾极长：有一个环节周期性地卡住</text>
+  <text x="560" y="228" text-anchor="start" class="m">两者的解法不同</text>
+
+</svg>

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 150" width="100%">
+
+<defs>
+    <style>
+      .paper { fill: #fbfcfd; stroke: #e2e8f0; stroke-width: 1.2; }
+      .axis { stroke: #334155; stroke-width: 1.3; fill: none; marker-end: url(#arr-k); }
+      .grid { stroke: #e2e8f0; stroke-width: 0.8; stroke-dasharray: 3,3; fill: none; }
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.1; }
+      .box-b { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.2; }
+      .box-r { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.2; }
+      .box-g { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.2; }
+      .box-a { fill: #fffbeb; stroke: #d97706; stroke-width: 1.2; }
+      .box-p { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 1.2; }
+      .title { font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif; font-size: 14.5px; font-weight: 600; fill: #0f172a; }
+      .h { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 12.5px; font-weight: 600; fill: #1e293b; }
+      .t { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; fill: #334155; }
+      .m { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 10px; fill: #64748b; }
+      .b { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #1d4ed8; }
+      .r { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .g { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #15803d; }
+      .a { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b45309; }
+      .p { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #6d28d9; }
+      .arr { stroke: #475569; stroke-width: 1.3; fill: none; marker-end: url(#arr-k); }
+      .arr-b { stroke: #2563eb; stroke-width: 1.5; fill: none; marker-end: url(#arr-b); }
+      .arr-r { stroke: #dc2626; stroke-width: 1.5; fill: none; marker-end: url(#arr-r); }
+      .arr-g { stroke: #16a34a; stroke-width: 1.5; fill: none; marker-end: url(#arr-g); }
+    </style>
+    <marker id="arr-k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#16a34a"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="778" height="248" rx="10" class="paper"/>
+  <text x="24" y="32" text-anchor="start" class="title">图：专家 GEMM 的算术强度约等于每个专家分到的行数</text>
+  <line x1="80" y1="208" x2="740" y2="208" class="arr"/>
+  <line x1="80" y1="208" x2="80" y2="44" class="arr"/>
+  <line x1="80.0" y1="208" x2="80.0" y2="58" class="grid"/>
+  <text x="80.0" y="223" text-anchor="middle" class="m">8</text>
+  <line x1="224.44444444444446" y1="208" x2="224.44444444444446" y2="58" class="grid"/>
+  <text x="224.44444444444446" y="223" text-anchor="middle" class="m">32</text>
+  <line x1="368.8888888888889" y1="208" x2="368.8888888888889" y2="58" class="grid"/>
+  <text x="368.8888888888889" y="223" text-anchor="middle" class="m">128</text>
+  <line x1="513.3333333333333" y1="208" x2="513.3333333333333" y2="58" class="grid"/>
+  <text x="513.3333333333333" y="223" text-anchor="middle" class="m">512</text>
+  <line x1="657.7777777777778" y1="208" x2="657.7777777777778" y2="58" class="grid"/>
+  <text x="657.7777777777778" y="223" text-anchor="middle" class="m">2048</text>
+  <line x1="80" y1="208.0" x2="730" y2="208.0" class="grid"/>
+  <text x="72" y="212.0" text-anchor="end" class="m">8</text>
+  <line x1="80" y1="174.66666666666666" x2="730" y2="174.66666666666666" class="grid"/>
+  <text x="72" y="178.66666666666666" text-anchor="end" class="m">32</text>
+  <line x1="80" y1="141.33333333333331" x2="730" y2="141.33333333333331" class="grid"/>
+  <text x="72" y="145.33333333333331" text-anchor="end" class="m">128</text>
+  <line x1="80" y1="108.0" x2="730" y2="108.0" class="grid"/>
+  <text x="72" y="112.0" text-anchor="end" class="m">512</text>
+  <line x1="80" y1="74.66666666666666" x2="730" y2="74.66666666666666" class="grid"/>
+  <text x="72" y="78.66666666666666" text-anchor="end" class="m">2048</text>
+  <text x="730" y="238" text-anchor="end" class="t">每个专家分到的行数 M_e（对数）</text>
+  <text x="94" y="66" text-anchor="start" class="t">算术强度（FLOPs / byte，对数）</text>
+  <rect x="80" y="58" width="377.63690542470255" height="150" rx="0" class="box-r" opacity="0.18"/>
+  <rect x="457.63690542470255" y="58" width="272.36309457529745" height="150" rx="0" class="box-b" opacity="0.14"/>
+  <line x1="80" y1="208" x2="730.0" y2="58.0" class="arr-k"/>
+  <line x1="80" y1="120.85302182506865" x2="730" y2="120.85302182506865" class="grid"/>
+  <line x1="80" y1="120.85302182506865" x2="730" y2="120.85302182506865" stroke="#b91c1c" stroke-width="1.3" stroke-dasharray="6,4"/>
+  <text x="724" y="114.85302182506865" text-anchor="end" class="r">硬件的拐点 ≈ 300</text>
+  <text x="170" y="198" text-anchor="start" class="r">访存受限：权重读一遍，只算几行</text>
+  <text x="548" y="100" text-anchor="middle" class="b">算力受限</text>
+  <circle cx="224.44444444444446" cy="174.66666666666666" r="4" fill="#dc2626"/>
+  <text x="234.44444444444446" y="168.66666666666666" text-anchor="start" class="r">M_e = 32</text>
+  <circle cx="441.1111111111111" cy="124.66666666666667" r="4" fill="#16a34a"/>
+  <text x="451.1111111111111" y="142.66666666666669" text-anchor="start" class="g">M_e = 256</text>
+  <circle cx="657.7777777777778" cy="74.66666666666666" r="4" fill="#2563eb"/>
+  <text x="647.7777777777778" y="104.66666666666666" text-anchor="end" class="b">M_e = 2048</text>
+  <line x1="441.1111111111111" y1="110.66666666666667" x2="657.7777777777778" y2="60.66666666666666" class="arr-b"/>
+  <text x="549.4444444444445" y="54.66666666666666" text-anchor="middle" class="b">EP = 8：每张卡见到全组的 token，M_e × 8</text>
+
+</svg>

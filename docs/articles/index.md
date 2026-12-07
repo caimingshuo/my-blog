@@ -16,7 +16,13 @@ pageClass: page-articles
 
 ## AI & 技术
 
-- [2026 技术笔记回看：多模态生成、表征与系统工程的几条底层脉络](./2026-multimodal-year-in-review.md) - *Dec 5, 2026* - 把今年分散在架构、表征、数据工程、评测与训练 Infra 上的笔记串成几条底层主线
+- [同一份代码换了芯片，loss 为什么对不上：浮点舍入、归约顺序与跨硬件数值对齐](./fp-determinism-cross-hardware-alignment.md) - *Dec 7, 2026* - 从浮点加法不满足结合律出发，拆解 kernel 分块、算子分派、通信归约和算子实现四个误差来源，给出区分正常漂移与真实 bug 的量化指标和排错流程
+
+- [一步训练的时间都花在哪：从 profile 出发，把十项吞吐优化归成四类浪费](./training-step-throughput-four-kinds-of-waste.md) - *Dec 7, 2026* - 把一次约 30% 的步时优化归成搬数据、算子效率、暴露通信与负载不均四类，逐项算清融合算子、FSDP 调度和动态打包代价函数的收益
+
+- [FSDP、专家并行、上下文并行到底各切了什么：一笔显存账，一笔通信账](./fsdp-ep-cp-memory-and-communication-accounting.md) - *Dec 7, 2026* - 用显存和通信两笔账讲清三种并行各切什么、引入哪种通信、通信量多大，以及专家 GEMM 的算术强度为什么决定了要开 EP
+
+- [GPU 为什么在等数据：从 Parquet row group 和对象存储查训练数据加载的周期性停顿](./dataloader-parquet-row-group-fetch-spike.md) - *Dec 7, 2026* - 从周期性长步入手，沿数据加载链路定位到过大的 row group 与对象存储的隐式列目录，并查清 set 迭代顺序导致的不可复现
 
 - [Diffusion Bridge 与 Schrödinger Bridge：当生成不再必须从纯高斯噪声出发](./diffusion-bridges-and-schrodinger-bridge.md) - *Dec 2, 2026* - 从 DDBM、布朗桥到动态最优传输，聊聊“分布 A 到分布 B”直接传输的数学直觉与端点边界
 
