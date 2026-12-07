@@ -1,10 +1,16 @@
 import { useSyncExternalStore } from 'react'
+import type { PageData } from 'vitepress'
 
 /** Goes to a page of this site the way VitePress does, without reloading it. */
 export type Go = (href: string) => Promise<unknown>
 
 /** A line of the page's table of contents, as VitePress makes it from the page's headings. */
 export type Heading = { level: number; title: string; link: string }
+
+/** The sections of a page, as "On this page" lists them: the headings under its title. */
+export function sectionsOf(headers: PageData['headers'] | undefined): Heading[] {
+  return (headers ?? []).filter((heading) => heading.level === 2).map(({ title, link }) => ({ level: 2, title, link }) as Heading)
+}
 
 const state = { path: '/', go: null as Go | null, outline: [] as Heading[] }
 const listeners = new Set<() => void>()

@@ -186,13 +186,94 @@ html.search-open {
   text-decoration: underline;
 }
 
-/* The sections beside an article. A heading written in Chinese is often longer than that
-   column: whole on two lines reads better than cut off with "…". */
-.Layout .VPDocAsideOutline .outline-link {
-  padding-top: 5px;
-  padding-bottom: 5px;
-  line-height: 1.6;
+/* ── The sections beside an article (components/glass/outline.tsx) ───────────
+   A card of glass with "On this page" and the headings, in the place of VitePress's own
+   outline, and in it the lens that marks the section being read. */
+
+/* VitePress's own outline, and the curtain that fades it at the foot of its column: the card
+   is there instead. (Their selectors carry the scope of their component: these have more.) */
+.Layout .VPDoc .VPDocAside .VPDocAsideOutline,
+.Layout .VPDoc .aside-curtain {
+  display: none;
+}
+
+/* Colour for the glass to bend, in the margin where the card is. VitePress keeps the outline
+   in a fixed column, centred with the article: its middle is 392 px to the right of the
+   middle of the window, at every width from 1280 px up. The card is at the top of it. The light is a plain
+   element with gradients, the only kind the glass reads, in a box that keeps it inside the
+   window (so that it never widens the page). */
+.outline-lights {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: calc(50% + 160px);
+  height: 620px;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.outline-lights-in {
+  position: absolute;
+  top: 0;
+  /* Its right edge is half the window's width less 672 px from the window's right edge:
+     so its middle is 392 px right of the window's. */
+  right: calc(50vw - 672px);
+  width: 560px;
+  height: 560px;
+  background:
+    radial-gradient(46% 30% at 50% 30%, rgba(167, 139, 250, 0.3), transparent 70%),
+    radial-gradient(38% 26% at 30% 42%, rgba(244, 182, 210, 0.2), transparent 70%),
+    radial-gradient(42% 28% at 70% 44%, rgba(96, 165, 250, 0.2), transparent 70%);
+}
+
+.outline-title {
+  margin: 0 0 10px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* A heading written in Chinese is often longer than the column: whole on two lines reads
+   better than cut off with "…". (The article's own links are violet: these are the glass's.) */
+.Layout .outline-card .outline-link,
+.Layout .outline-card .outline-link:hover {
+  padding: 6px 8px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
   white-space: normal;
+  color: rgba(255, 255, 255, 0.62);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.Layout .outline-card .outline-link:hover {
+  color: #fff;
+}
+
+/* The section being read stays white, also while the lens is on another link. */
+.Layout .outline-card .outline-link[aria-current='location'] {
+  font-weight: 500;
+  color: #fff;
+}
+
+/* The light that rolls along the lens's left edge as it travels. A plain element, as the
+   bar's. */
+.outline-glint {
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 12px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.6), transparent);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .VPFooter {
