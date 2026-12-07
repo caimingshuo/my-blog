@@ -19,16 +19,66 @@ body {
   background: #0a0a0a;
 }
 
+/* The bar is one body of glass (components/glass/nav.tsx). VitePress's own bar is kept only
+   as its place on the page: a strip 64 px tall that none of VitePress's bar shows in. */
 .VPNav {
-  background: rgba(10, 10, 10, 0.9) !important;
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background: transparent !important;
+  border-bottom: none;
 }
 
-.VPNavBar .title {
-  font-family: 'DM Sans', 'Noto Serif SC', sans-serif;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+.VPNavBar {
+  background: transparent !important;
+}
+
+.VPNavBar .title,
+.VPNavBar .search,
+.VPNavBar .menu,
+.VPNavBar .translations,
+.VPNavBar .appearance,
+.VPNavBar .social-links,
+.VPNavBar .extra,
+.VPNavBar .hamburger,
+.VPNavBar .divider {
+  display: none !important;
+}
+
+.VPNavBar .wrapper {
+  padding: 0 16px;
+}
+
+.VPNavBar .container {
+  max-width: 100%;
+}
+
+.VPNavBar .content-body {
+  justify-content: center;
+  background: transparent !important;
+}
+
+/* The bar with "On this page", above an article on a narrow screen: like the bar above it,
+   no line and the page's own dark, a little see-through for the lights behind. */
+.VPLocalNav {
+  border-bottom: none;
+  background: rgba(10, 10, 10, 0.86) !important;
+}
+
+/* Soft lights for the glass to bend, fixed behind every page. A plain element with
+   gradients, because that is what the glass can read: it does not see shadows, filters
+   or pseudo-elements. */
+.glass-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 46% at 16% 10%, rgba(167, 139, 250, 0.22), transparent 72%),
+    radial-gradient(48% 40% at 86% 16%, rgba(244, 182, 210, 0.15), transparent 72%),
+    radial-gradient(70% 46% at 50% 108%, rgba(122, 215, 194, 0.10), transparent 72%);
+}
+
+/* While the search is open the page waits behind it (components/glass/search.tsx). */
+html.search-open {
+  overflow: hidden;
 }
 
 .VPDoc h1 {

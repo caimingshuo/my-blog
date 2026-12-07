@@ -3,42 +3,54 @@
 //
 // The kit (components/liquid-glass) is written in React, this blog in Vue. Each island
 // is rendered to HTML while the page is built, so it is in the first paint and its links
-// are real links; once the page is up in the browser, React takes that HTML over
-// (hydrateRoot) and draws the glass. A wrapper is always used inside <Suspense>, as the
-// rendering is awaited.
+// are real links. In the browser the island's code is loaded only once the page is up
+// and the browser has nothing else to do: until then the HTML from the build is shown,
+// which the kit styles as plain glass (its look without WebGL2). When the code arrives,
+// React takes the island over and draws the glass.
 //
-//   <Suspense><ReactIsland :component="GlassNav" /></Suspense>
+//   <Suspense><ReactIsland :load="load" name="GlassNav" /></Suspense>   // load = () => import('./glass/nav')
 //
 // The component manages its own state (the route, see bridge.ts): nothing is passed on
-// that the server would not know. `props` is for plain values that are the same on both.
+// that the server would not know.
 import { defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue'
-import { createElement, type ComponentType } from 'react'
+import type { ComponentType } from 'react'
 import type { Root } from 'react-dom/client'
+
+type Island = Record<string, ComponentType<Record<string, unknown>>>
 
 export default defineComponent({
   name: 'ReactIsland',
   props: {
-    component: { type: Object as () => ComponentType<Record<string, unknown>>, required: true },
-    props: { type: Object as () => Record<string, unknown> | undefined, default: undefined },
+    /** Brings the island's module (React, the kit, its data): called once on the server and once in the browser. */
+    load: { type: Function as unknown as () => Promise<Island>, required: true },
+    /** The component to mount, as the module exports it. */
+    name: { type: String, required: true },
   },
   async setup(props) {
     const el = ref<HTMLElement>()
     let root: Root | undefined
     let html = ''
     if (import.meta.env.SSR) {
-      const { renderToString } = await import('react-dom/server')
-      html = renderToString(createElement(props.component, props.props ?? {}))
+      const [{ createElement }, { renderToString }, module] = await Promise.all([import('react'), import('react-dom/server'), props.load()])
+      html = renderToString(createElement(module[props.name]))
     }
     onMounted(async () => {
-      const { hydrateRoot } = await import('react-dom/client')
-      root = hydrateRoot(el.value!, createElement(props.component, props.props ?? {}))
+      // What is on the screen already works; the glass may wait for the browser to be idle.
+      await new Promise((done) =>
+        'requestIdleCallback' in window ? window.requestIdleCallback(() => done(undefined), { timeout: 2000 }) : setTimeout(() => done(undefined), 300),
+      )
+      const [{ createElement }, { createRoot }, module] = await Promise.all([import('react'), import('react-dom/client'), props.load()])
+      // createRoot, not hydrateRoot: the visitor may have gone to another page while the code
+      // was on its way, and the island then differs from the HTML of the build (the active
+      // link, the cards). It is drawn again from the page as it is now, not checked against it.
+      root = createRoot(el.value!)
+      root.render(createElement(module[props.name]))
     })
     onBeforeUnmount(() => root?.unmount())
     // The server writes the island's HTML inside the div. The client is given no value to
     // put there: a property Vue would write on mounting (an empty `v-html`) empties the div
-    // before React can take its own HTML over.
-    // `data-theme="dark"`: the site is dark and an island says so itself (see glass.css).
-    return () => h('div', { ref: el, 'data-glass-island': '', 'data-theme': 'dark', ...(html ? { innerHTML: html } : {}) })
+    // before React can take over.
+    return () => h('div', { ref: el, 'data-glass-island': '', ...(html ? { innerHTML: html } : {}) })
   },
 })
 </script>

@@ -8,10 +8,10 @@
  * (preflight-scoped.css, made by scripts/scope-preflight.mjs).
  *
  * The blog is dark by design (appearance is off in config.ts), so the kit's `dark:` styles
- * must always apply. They answer to `data-theme="dark"`, which every island carries
- * (ReactIsland.vue) and which the kit's own popup fallback reads as well. The class is not
- * put on <html>: VitePress has a dark palette of its own that answers to that, and the
- * articles are set without it.
+ * must always apply. They answer to `data-theme="dark"` on <html>, which the inline script in
+ * config.ts sets and which the kit's own popup fallback reads as well. Not the class "dark":
+ * VitePress has a dark palette of its own that answers to that, and the articles are set
+ * without it.
  */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
