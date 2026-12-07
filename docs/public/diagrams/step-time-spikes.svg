@@ -40,7 +40,7 @@
   </defs>
 
   <rect x="1" y="1" width="778" height="230" rx="10" class="paper"/>
-  <text x="24" y="32" text-anchor="start" class="title">图：数据加载的长尾在步时上的样子</text>
+  <text x="24" y="32" text-anchor="start" class="title">数据加载的长尾在步时上的样子</text>
   <line x1="70" y1="196" x2="740" y2="196" class="arr"/>
   <line x1="70" y1="196" x2="70" y2="36" class="arr"/>
   <line x1="70" y1="166.1799215800211" x2="740" y2="166.1799215800211" class="grid"/>
@@ -54,6 +54,6 @@
   <text x="197.25" y="70" text-anchor="start" class="r">读到下一个大 row group</text>
   <line x1="417.0" y1="44" x2="417.0" y2="196" stroke="#16a34a" stroke-width="1.3" stroke-dasharray="6,4"/>
   <text x="425.0" y="62" text-anchor="start" class="g">重打包 · 按行组读 · 跳过列目录</text>
-  <text x="425.0" y="78" text-anchor="start" class="g">之后：长步消失</text>
+  <text x="425.0" y="78" text-anchor="start" class="g">之后，长步消失</text>
 
 </svg>

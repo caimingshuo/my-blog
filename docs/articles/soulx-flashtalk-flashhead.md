@@ -1,8 +1,8 @@
-# SoulX-FlashTalk & FlashHead：消费级 GPU 实时数字人技术
+# SoulX-FlashTalk 和 FlashHead，消费级 GPU 上的实时数字人
 
 *Published: March 30, 2026*
 
-数字人（Talking Head）技术一直是计算机视觉和生成式 AI 的热门方向。最近，**Soul App AI Lab** 连续开源了两个重磅项目：**SoulX-FlashTalk** 和 **SoulX-FlashHead**，分别针对不同的应用场景，都实现了令人印象深刻的实时性能。
+数字人（Talking Head）一直是计算机视觉和生成式 AI 的热门方向。最近 Soul App AI Lab 连续开源了两个项目，SoulX-FlashTalk 和 SoulX-FlashHead，分别面向不同的应用场景，实时性能都令人印象深刻。
 
 ## 两个项目的定位
 
@@ -13,36 +13,37 @@
 | **实时性能** | 8×H800 或更高 | RTX 4090 / 5090 |
 | **核心创新** | 自校正双向蒸馏 | Oracle 引导生成 |
 
-简单来说，**FlashTalk** 追求极致质量，适合云端部署；**FlashHead** 追求极致效率，适合本地运行。
+FlashTalk 追求质量，适合云端部署；FlashHead 追求效率，适合本地运行。
 
 ---
 
-## SoulX-FlashTalk：无限流音频驱动数字人
+## SoulX-FlashTalk，无限流音频驱动数字人
 
 ### 核心问题
 
-传统的音频驱动数字人方法通常只能生成固定长度的视频，无法做到真正的"无限流"实时生成。FlashTalk 解决了这个问题，实现了：
+传统的音频驱动数字人方法通常只能生成固定长度的视频，做不了无限流的实时生成。FlashTalk 解决了这个问题。
 
-- **无限时长生成** —— 可以一直说话，不会断
-- **实时流式输出** —— 边说边生成，低延迟
-- **高质量保持** —— 长时间生成不崩坏
+- **无限时长生成**，可以一直说话，不会断
+- **实时流式输出**，边说边生成，低延迟
+- **高质量保持**，长时间生成不崩坏
 
-### 技术亮点：自校正双向蒸馏
+### 自校正双向蒸馏
 
-FlashTalk 的核心是一种叫做 **Self-Correcting Bidirectional Distillation** 的技术：
+FlashTalk 的核心是一种叫 Self-Correcting Bidirectional Distillation 的技术。
 
 ```
 传统蒸馏：Teacher → Student（单向）
 FlashTalk：Teacher ↔ Student（双向，带自校正）
 ```
 
-这种双向蒸馏机制允许模型在生成过程中不断自我修正，避免误差累积导致的画面崩坏。
+传统蒸馏只有 Teacher 单向教 Student。FlashTalk 改成了双向，还带自校正，模型在生成过程中可以不断自我修正。流式生成是一段接一段往下出的，误差容易一段一段累积起来，时间一长画面就崩，自我修正就是为了避免这个。
 
 ### 性能表现
 
-- **单卡推理**：需要 64GB+ VRAM（可用 `--cpu_offload` 降至 40GB）
-- **实时推理**：8×H800 或更高配置
-- **模型权重**：14B 参数，已开源
+- **单卡推理**，需要 64GB+ VRAM，可用 `--cpu_offload` 降到 40GB
+- **实时推理**，8×H800 或更高配置
+- **模型权重**，14B 参数，已开源
+- **4-GPU 版本**，即将发布
 
 ### 快速体验
 
@@ -66,9 +67,9 @@ bash inference_script_single_gpu.sh
 
 ---
 
-## SoulX-FlashHead：消费级 GPU 的实时方案
+## SoulX-FlashHead，消费级 GPU 上的实时方案
 
-如果说 FlashTalk 是"云端旗舰"，那 FlashHead 就是"平民神器"。
+FlashTalk 是云端旗舰，FlashHead 则是给普通消费级显卡用的。
 
 ### 三个版本
 
@@ -80,11 +81,11 @@ bash inference_script_single_gpu.sh
 
 ### Oracle 引导生成
 
-FlashHead 的核心创新是 **Oracle-guided Generation**：
+FlashHead 的核心创新是 Oracle-guided Generation。
 
-> 想象有一个"先知"（Oracle）在看生成过程，实时告诉模型"这里嘴型不对"、"这里表情需要调整"，模型根据反馈即时修正。
+> 可以想象有一个先知（Oracle）在旁边看着生成过程，实时告诉模型这里嘴型不对、这里表情需要调整，模型根据反馈即时修正。
 
-这种机制让 1.3B 的小模型也能生成高质量结果，同时保持极高的推理速度。
+这种机制让 1.3B 的小模型也能生成高质量结果，推理速度也保持得很高。
 
 ### 多种使用方式
 
@@ -104,10 +105,10 @@ python gradio_app_streaming.py
 ```
 
 **3. ComfyUI 节点**
-已有社区支持的 ComfyUI 节点，可以集成到工作流中。
+社区已经有 ComfyUI 节点，可以集成到工作流里。
 
 **4. HuggingFace 在线 Demo**
-直接在浏览器体验，无需本地部署。
+直接在浏览器里体验，不需要本地部署。
 
 ---
 
@@ -125,9 +126,11 @@ python gradio_app_streaming.py
 - ✓ 本地运行，消费级显卡
 - ✓ 实时交互应用（3 路并发）
 - ✓ 快速原型开发
-- ✗ 追求绝对最高质量
+- ✗ 追求最高质量
 
 ### 实际应用思路
+
+思路是云端和本地分开。云端放 FlashTalk，接直播服务和 API 服务，底下是 8×H800 集群。本地放 FlashHead，做创作者工具和实时聊天，跑在 RTX 4090 或 5090 上。
 
 ```
 ┌─────────────────────────────────────────┐
@@ -157,12 +160,14 @@ python gradio_app_streaming.py
 
 ## 来自 Soul App 的 AI Lab
 
-这两个项目都来自 **Soul App** 的 AI Lab。Soul 是一款基于兴趣图谱和算法的社交应用，拥有庞大的年轻用户群体。AI Lab 的开放态度值得称赞：
+这两个项目都来自 Soul App 的 AI Lab。Soul 是一款基于兴趣图谱和算法的社交应用，拥有庞大的年轻用户群体。AI Lab 在开放上做得比较到位。
 
 - 完整开源推理代码
 - 模型权重可下载
 - HuggingFace 在线 Demo
 - 积极维护社区（微信群、GitHub Issues）
+
+对研究者和开发者来说，这两个项目合起来是一套难得的完整开源方案，可以直接用在产品里，也可以作为研究基础。
 
 ---
 
@@ -171,17 +176,9 @@ python gradio_app_streaming.py
 | 资源 | FlashTalk | FlashHead |
 |------|-----------|-----------|
 | **GitHub** | [SoulX-FlashTalk](https://github.com/Soul-AILab/SoulX-FlashTalk) | [SoulX-FlashHead](https://github.com/Soul-AILab/SoulX-FlashHead) |
-| **论文** | arXiv:2512.23379 | arXiv:2602.07449 |
+| **论文** | arXiv 2512.23379 | arXiv 2602.07449 |
 | **模型** | HuggingFace 14B | HuggingFace 1.3B |
 | **Demo** | 即将上线 | HuggingFace Spaces |
-
----
-
-## 结语
-
-SoulX-FlashTalk 和 FlashHead 代表了数字人技术的两个重要方向：**云端高质量** 和 **端侧实时性**。对于研究者和开发者来说，这是一个难得的完整开源方案，可以直接用于产品或作为研究基础。
-
-随着 4-GPU 版本的 FlashTalk 和 Pretrained 版本的 FlashHead 即将发布，这个系列的技术生态会越来越完善。值得关注！
 
 ---
 

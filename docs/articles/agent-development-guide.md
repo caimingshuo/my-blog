@@ -1,8 +1,8 @@
-# Building AI Agents: A Comprehensive Guide
+# A Guide to Building AI Agents
 
 *Published: February 28, 2026*
 
-AI agents represent a paradigm shift in how we interact with large language models. Unlike simple prompt-response systems, agents can reason, plan, use tools, and maintain state across multiple interactions. This guide explores the key concepts, architectural patterns, and implementation strategies for building effective AI agents.
+AI agents offer a different way to interact with large language models. A simple prompt-response system answers once. An agent can reason, plan, use tools, and maintain state across multiple interactions.
 
 ## Table of Contents
 
@@ -15,14 +15,14 @@ AI agents represent a paradigm shift in how we interact with large language mode
 
 ## What is an AI Agent?
 
-An AI agent is an autonomous system that uses a language model as its reasoning engine to:
+An AI agent is an autonomous system that uses a language model as its reasoning engine to do the following.
 
 - **Perceive** its environment through inputs
 - **Reason** about tasks and plan actions
 - **Act** by using tools or executing commands
 - **Learn** from feedback and maintain context
 
-The key distinction from traditional LLM applications is the **loop**: agents don't just respond once—they iterate until the task is complete.
+An agent runs in a loop, which is what sets it apart from a traditional LLM application. It thinks, acts, observes the result, and thinks again with that result in hand until the task is complete.
 
 ```
 ┌─────────────┐
@@ -46,7 +46,7 @@ The key distinction from traditional LLM applications is the **loop**: agents do
 
 ### 1. ReAct (Reasoning + Acting)
 
-ReAct is perhaps the most influential agent pattern. It interleaves reasoning traces with action execution:
+ReAct is perhaps the most influential agent pattern. It interleaves reasoning traces with action execution.
 
 ```python
 class ReActAgent:
@@ -78,11 +78,11 @@ class ReActAgent:
         return "Max steps reached"
 ```
 
-**Key Insight**: By forcing the model to articulate its reasoning ("Thought") before acting, we get better performance and interpretability.
+Each step asks the model for a Thought and then for an Action. An Action containing a Final Answer ends the run; any other Action names a tool, and the Observation it returns is appended to the context for the next step. Forcing the model to articulate its reasoning ("Thought") before acting gets us better performance and interpretability. Choose ReAct for general tasks.
 
 ### 2. Plan-and-Execute
 
-For complex multi-step tasks, planning first can be more efficient:
+For complex multi-step tasks, planning first can be more efficient.
 
 ```python
 class PlanAndExecuteAgent:
@@ -107,11 +107,11 @@ class PlanAndExecuteAgent:
         )
 ```
 
-**When to use**: Complex tasks with clear sub-tasks; when you want to show progress to users.
+Use it for complex tasks with clear sub-tasks, and when you want to show progress to users.
 
 ### 3. Multi-Agent Systems
 
-Sometimes multiple specialized agents work better than one general agent:
+Sometimes multiple specialized agents work better than one general agent.
 
 ```python
 class MultiAgentSystem:
@@ -133,11 +133,11 @@ class MultiAgentSystem:
         return f"Final code:\n{code}\n\nReview notes:\n{review}"
 ```
 
-**Benefits**: Specialization, parallelization, and modularity.
+The benefits are specialization, parallelization, and modularity. Use it for specialized workflows.
 
 ## Tool Design and Integration
 
-Tools extend an agent's capabilities beyond text generation. Good tool design is crucial.
+Tools extend an agent's capabilities beyond text generation. Designing them well matters.
 
 ### Tool Interface Design
 
@@ -194,9 +194,11 @@ search_tool = Tool(
 )
 ```
 
+A tool is a function plus the name, description and parameter schema the model needs to call it. Good tool design means a clear interface, good documentation and robust error handling. The run method does the last of these by catching the exception and returning the error text.
+
 ### Tool Selection Strategy
 
-Not every query needs tools. Implement a routing mechanism:
+Not every query needs tools. Implement a routing mechanism that decides which ones do.
 
 ```python
 class ToolRouter:
@@ -291,9 +293,11 @@ class MemoryManager:
         return "\n".join([f"- {m.content}" for m in recent])
 ```
 
+The manager caps the short-term list and, once the cap is exceeded, consolidates the oldest entries into long-term memory. That cap is how the code balances context window limits against useful history.
+
 ### Memory Consolidation
 
-Long-term memory requires periodic summarization:
+Long-term memory requires periodic summarization.
 
 ```python
 async def consolidate_memories(memories: List[Memory], llm) -> Memory:
@@ -314,7 +318,7 @@ async def consolidate_memories(memories: List[Memory], llm) -> Memory:
 
 ## Implementation Example
 
-Here's a complete working example of a ReAct agent:
+Here's a complete working example of a ReAct agent.
 
 ```python
 import asyncio
@@ -523,17 +527,6 @@ class SecureToolExecutor:
         return sanitized
 ```
 
-## Conclusion
-
-Building effective AI agents requires careful attention to:
-
-1. **Architecture selection**: Choose ReAct for general tasks, Plan-and-Execute for complex multi-step tasks, and Multi-Agent for specialized workflows
-2. **Tool design**: Clear interfaces, good documentation, and robust error handling
-3. **Memory management**: Balance between context window limits and useful history
-4. **Production readiness**: Observability, error handling, cost tracking, and security
-
-The field is evolving rapidly. Stay updated with the latest research and don't hesitate to experiment with hybrid approaches.
-
 ---
 
 *Have questions or feedback? Feel free to reach out or open an issue on GitHub.*
@@ -544,7 +537,7 @@ The field is evolving rapidly. Stay updated with the latest research and don't h
 
 ## Further Reading
 
-- [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)
+- [The ReAct paper, Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629)
 - [LangChain Documentation](https://python.langchain.com/)
 - [OpenAI Function Calling Guide](https://platform.openai.com/docs/guides/function-calling)
 - [Building LLM Systems](https://www.youtube.com/watch?v=7kDaKkhB0gw) - Andrej Karpathy

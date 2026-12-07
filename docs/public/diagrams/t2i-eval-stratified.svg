@@ -41,7 +41,7 @@
 
 <rect x="1" y="1" width="778" height="223" rx="10" class="paper"/>
 
-  <text x="24" y="32" class="title">图：图像生成分层评测体系——不同指标照亮的不同侧面</text>
+  <text x="24" y="32" class="title">图像生成的分层评测，不同指标各自看到的侧面</text>
   <rect x="26" y="60" width="174" height="138" rx="6" class="box-b"/>
   <text x="113" y="84" text-anchor="middle" class="b">1. 分布与重建层</text>
   <text x="113" y="108" text-anchor="middle" class="t">PSNR / SSIM / rFID</text>

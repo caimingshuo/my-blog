@@ -40,11 +40,11 @@
   </defs>
 
   <rect x="1" y="1" width="778" height="230" rx="10" class="paper"/>
-  <text x="24" y="32" text-anchor="start" class="title">图：RMSNorm 融合前后，一次调用的显存读写（[16384, 4096] bf16，一份 134 MB）</text>
+  <text x="24" y="32" text-anchor="start" class="title">RMSNorm 融合前后，一次调用的显存读写（[16384, 4096] bf16，一份 134 MB）</text>
   <rect x="24" y="62" width="64" height="130" rx="6" class="box-a"/>
   <text x="56" y="122" text-anchor="middle" class="a">HBM</text>
   <text x="56" y="138" text-anchor="middle" class="a">显存</text>
-  <text x="120" y="72" text-anchor="start" class="h">拆开写：4 个 kernel，每个都读一遍、写一遍</text>
+  <text x="120" y="72" text-anchor="start" class="h">拆开写，4 个 kernel，每个都读一遍、写一遍</text>
   <rect x="120" y="82" width="96" height="28" rx="6" class="box"/>
   <text x="168" y="100" text-anchor="middle" class="t">算均值</text>
   <text x="168" y="126" text-anchor="middle" class="m">读 134 MB · 写</text>
@@ -64,7 +64,7 @@
   <line x1="112" y1="96" x2="120" y2="96" class="arr-a"/>
   <text x="560" y="100" text-anchor="start" class="r">约 5 趟 · 0.65 GB</text>
   <text x="560" y="118" text-anchor="start" class="m">0.22 ms @ 3 TB/s</text>
-  <text x="120" y="160" text-anchor="start" class="h">融合成 1 个 kernel：读一遍、算完、写一遍</text>
+  <text x="120" y="160" text-anchor="start" class="h">融合成 1 个 kernel，读一遍、算完、写一遍</text>
   <rect x="120" y="170" width="200" height="28" rx="6" class="box-g"/>
   <text x="220" y="188" text-anchor="middle" class="g">融合的 RMSNorm</text>
   <text x="220" y="214" text-anchor="middle" class="m">读 134 MB · 写 134 MB</text>

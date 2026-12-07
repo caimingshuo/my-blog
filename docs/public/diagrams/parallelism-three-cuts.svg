@@ -40,8 +40,8 @@
   </defs>
 
   <rect x="1" y="1" width="778" height="290" rx="10" class="paper"/>
-  <text x="24" y="32" text-anchor="start" class="title">图：三种并行各切什么</text>
-  <text x="24" y="58" text-anchor="start" class="h">FSDP：切参数</text>
+  <text x="24" y="32" text-anchor="start" class="title">三种并行各切什么</text>
+  <text x="24" y="58" text-anchor="start" class="h">FSDP，切参数</text>
   <rect x="24" y="104" width="46" height="46" rx="6" class="box"/>
   <rect x="30" y="110" width="34" height="8" rx="2" class="box-b"/>
   <rect x="80" y="104" width="46" height="46" rx="6" class="box"/>
@@ -51,11 +51,11 @@
   <rect x="192" y="104" width="46" height="46" rx="6" class="box"/>
   <rect x="198" y="137" width="34" height="8" rx="2" class="box-a"/>
   <polyline points="28,92 242,92" class="arr-b" fill="none"/>
-  <text x="135" y="86" text-anchor="middle" class="b">all-gather：凑齐一层的参数</text>
+  <text x="135" y="86" text-anchor="middle" class="b">all-gather，凑齐一层的参数</text>
   <polyline points="242,166 28,166" class="arr" fill="none"/>
-  <text x="135" y="182" text-anchor="middle" class="t">reduce-scatter：每卡留一片梯度</text>
+  <text x="135" y="182" text-anchor="middle" class="t">reduce-scatter，每卡留一片梯度</text>
   <text x="24" y="214" text-anchor="start" class="m">每张卡常驻 1 / N，用时凑齐一层</text>
-  <text x="274" y="58" text-anchor="start" class="h">EP：切专家</text>
+  <text x="274" y="58" text-anchor="start" class="h">EP，切专家</text>
   <rect x="294" y="78" width="190" height="18" rx="3" class="box"/>
   <text x="389" y="91" text-anchor="middle" class="t">整个组的 token</text>
   <rect x="274" y="130" width="46" height="40" rx="6" class="box"/>
@@ -74,11 +74,11 @@
   <text x="465" y="146" text-anchor="middle" class="g">E7 E8</text>
   <text x="465" y="162" text-anchor="middle" class="m">专家</text>
   <line x1="465" y1="98" x2="465" y2="130" class="arr-g"/>
-  <text x="389" y="120" text-anchor="middle" class="g">dispatch：all-to-all</text>
+  <text x="389" y="120" text-anchor="middle" class="g">dispatch，all-to-all</text>
   <polyline points="492,184 278,184" class="arr-g" fill="none"/>
-  <text x="385" y="200" text-anchor="middle" class="g">combine：all-to-all 收回</text>
+  <text x="385" y="200" text-anchor="middle" class="g">combine，all-to-all 收回</text>
   <text x="274" y="222" text-anchor="start" class="m">每张卡放 1 / EP 的专家，处理全组的 token</text>
-  <text x="524" y="58" text-anchor="start" class="h">CP：切序列</text>
+  <text x="524" y="58" text-anchor="start" class="h">CP，切序列</text>
   <rect x="524" y="104" width="46" height="46" rx="6" class="box"/>
   <text x="547" y="124" text-anchor="middle" class="a">S1</text>
   <text x="547" y="140" text-anchor="middle" class="m">token 段</text>
@@ -96,6 +96,6 @@
   <text x="635" y="92" text-anchor="middle" class="a">query 留在自己卡上</text>
   <text x="635" y="196" text-anchor="middle" class="a">K、V 在卡间轮转 CP − 1 轮</text>
   <text x="524" y="222" text-anchor="start" class="m">每张卡只算自己这段的注意力</text>
-  <text x="24" y="268" text-anchor="start" class="t">三笔账：FSDP 约 3 × 参数字节；EP 约 2 × token × top-k × hidden × 2 字节；CP 每卡每步的量不随 CP 增长。</text>
+  <text x="24" y="268" text-anchor="start" class="t">三笔账，FSDP 约 3 × 参数字节；EP 约 2 × token × top-k × hidden × 2 字节；CP 每卡每步的量不随 CP 增长。</text>
 
 </svg>

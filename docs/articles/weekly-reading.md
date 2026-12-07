@@ -24,9 +24,8 @@ Figma 团队分享他们如何构建分析数据库，以及为什么最终放�
 ## 想法
 
 > "The best code is no code at all. Every new line of code you willingly bring into the world is code that has to be debugged, code that has to be read and understood, code that has to be supported."
-> — Jeff Atwood
 
-这周在重构一个旧项目时深有体会。有时候删除代码比添加代码更有价值。
+这是 Jeff Atwood 的话。这周在重构一个旧项目时深有体会。有时候删除代码比添加代码更有价值。
 
 ## 有趣的发现
 
@@ -35,6 +34,6 @@ Figma 团队分享他们如何构建分析数据库，以及为什么最终放�
 
 ---
 
-下周见！
+下周见。
 
 [← Back to Articles](./index.html)

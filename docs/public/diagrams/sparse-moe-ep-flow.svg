@@ -41,10 +41,10 @@
 
 <rect x="1" y="1" width="778" height="238" rx="10" class="paper"/>
 
-  <text x="24" y="32" class="title">图：稀疏 MoE 路由、无辅助损失均衡与 Expert Parallelism 通信流</text>
+  <text x="24" y="32" class="title">稀疏 MoE 路由、无辅助损失均衡与 Expert Parallelism 通信流</text>
   <rect x="24" y="58" width="122" height="132" rx="6" class="box-b"/>
   <text x="85" y="92" text-anchor="middle" class="b">Token 序列</text>
-  <text x="85" y="114" text-anchor="middle" class="m">Router Score:</text>
+  <text x="85" y="114" text-anchor="middle" class="m">Router Score</text>
   <text x="85" y="134" text-anchor="middle" class="p">s_i + b_i</text>
   <text x="85" y="156" text-anchor="middle" class="m">无梯度偏置均衡</text>
   <line x1="146" y1="124" x2="180" y2="124" class="arr-b"/>
@@ -70,6 +70,6 @@
   <text x="709" y="112" text-anchor="middle" class="p">+ Shared</text>
   <text x="709" y="130" text-anchor="middle" class="p">Experts</text>
   <text x="709" y="154" text-anchor="middle" class="m">残差输出</text>
-  <text x="24" y="218" class="m">优化要点：All-to-All 通信-计算重叠（Overlap） + 融合 Grouped GEMM 提升小 M 矩阵乘算力利用率</text>
+  <text x="24" y="218" class="m">优化要点，All-to-All 通信-计算重叠（Overlap） + 融合 Grouped GEMM 提升小 M 矩阵乘算力利用率</text>
 
 </svg>

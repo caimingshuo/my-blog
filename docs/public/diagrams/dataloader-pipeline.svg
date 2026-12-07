@@ -40,7 +40,7 @@
   </defs>
 
   <rect x="1" y="1" width="778" height="248" rx="10" class="paper"/>
-  <text x="24" y="32" text-anchor="start" class="title">图：训练数据加载链路，以及取下一批数据的延迟分布</text>
+  <text x="24" y="32" text-anchor="start" class="title">训练数据加载链路，以及取下一批数据的延迟分布</text>
   <rect x="24" y="56" width="64" height="34" rx="6" class="box"/>
   <text x="56.0" y="77" text-anchor="middle" class="t">对象存储</text>
   <line x1="88" y1="73" x2="95" y2="73" class="arr"/>
@@ -70,7 +70,7 @@
   <line x1="664" y1="73" x2="671" y2="73" class="arr"/>
   <rect x="672" y="56" width="50" height="34" rx="6" class="box-p"/>
   <text x="697.0" y="77" text-anchor="middle" class="p">GPU</text>
-  <text x="24" y="106" text-anchor="start" class="r">红色的两环是那次的长尾所在：每次打开文件前先列一遍目录；一个 row group 3 GB 多。</text>
+  <text x="24" y="106" text-anchor="start" class="r">红色的两环是那次的长尾所在。每次打开文件前先列一遍目录；一个 row group 3 GB 多。</text>
   <text x="24" y="124" text-anchor="start" class="m">worker 进程并行地做前六步，每个 worker 提前准备 prefetch_factor 个批次；队列空了，GPU 就停。</text>
   <text x="24" y="152" text-anchor="start" class="h">取下一批数据的延迟（对数坐标）</text>
   <rect x="90" y="218" width="60" height="8" rx="2" class="box-b"/>
@@ -83,8 +83,8 @@
   <text x="460" y="158" text-anchor="middle" class="r">200 s 以上</text>
   <text x="460" y="241" text-anchor="middle" class="m">max</text>
   <line x1="60" y1="226" x2="520" y2="226" class="arr"/>
-  <text x="560" y="196" text-anchor="start" class="b">中位数正常：吞吐是够的</text>
-  <text x="560" y="212" text-anchor="start" class="r">长尾极长：有一个环节周期性地卡住</text>
+  <text x="560" y="196" text-anchor="start" class="b">中位数正常，吞吐是够的</text>
+  <text x="560" y="212" text-anchor="start" class="r">长尾极长，有一个环节周期性地卡住</text>
   <text x="560" y="228" text-anchor="start" class="m">两者的解法不同</text>
 
 </svg>
