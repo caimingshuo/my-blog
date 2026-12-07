@@ -19,6 +19,9 @@ export default createContentLoader('articles/*.md', {
     const list = pages.find((page) => page.url === '/articles/')
     const sources: Record<string, string> = {}
     for (const page of pages) sources[page.url] = page.src ?? ''
-    return collect(list?.src ?? '', sources)
+    // The address the cards link to is the one VitePress gives the page (cleanUrls is on:
+    // "/articles/name", not "/articles/name.html"; the list itself, "/articles/", tells nothing).
+    const ext = pages.some((page) => page.url.endsWith('.html')) ? '.html' : ''
+    return collect(list?.src ?? '', sources, ext)
   },
 })

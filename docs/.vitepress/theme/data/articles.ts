@@ -13,7 +13,7 @@
 // Nothing is kept twice: these read both, and the pages are built from what they find.
 
 export type Article = {
-  /** Where the article lives, as VitePress names it in a data loader: "/articles/name.html". */
+  /** Where the article lives, as VitePress names it in a data loader: "/articles/name" (cleanUrls) or "/articles/name.html". */
   url: string
   title: string
   /** The day it was published: 2026-12-05. */
@@ -49,8 +49,10 @@ const ENTRY = /^- \[(.+)\]\(\.\/([^)\s]+)\) - \*([^*]+?)\* - (.*)$/
 /**
  * The articles of one section's lines. A line that is not shaped like the list's
  * is left out: a page is better without one card than with a broken one.
+ * `ext` is what VitePress puts after a page's name in its address: nothing while
+ * cleanUrls is on (this blog's setting), ".html" otherwise.
  */
-export function parseEntries(lines: string[], categoryId: string): Omit<Article, 'minutes'>[] {
+export function parseEntries(lines: string[], categoryId: string, ext: string): Omit<Article, 'minutes'>[] {
   const found: Omit<Article, 'minutes'>[] = []
   for (const line of lines) {
     const entry = ENTRY.exec(line.trim())
@@ -58,7 +60,7 @@ export function parseEntries(lines: string[], categoryId: string): Omit<Article,
     const [, title, file, published, description] = entry
     const date = dateOf(published)
     if (!date) continue
-    found.push({ url: `/articles/${file.replace(/\.md$/, '')}.html`, title, date, description: description.trim(), category: categoryId })
+    found.push({ url: `/articles/${file.replace(/\.md$/, '')}${ext}`, title, date, description: description.trim(), category: categoryId })
   }
   return found
 }
@@ -85,15 +87,19 @@ export function minutesOf(markdown: string): number {
 /**
  * The whole list and the articles it names, newest first. `sources` are the articles'
  * own texts by the url VitePress gives them, for the reading time; an article whose
- * text is missing still gets its card.
+ * text is missing still gets its card. `ext` is as in parseEntries.
  */
-export function collect(indexMarkdown: string, sources: Record<string, string>): { categories: Category[]; articles: Article[] } {
+export function collect(
+  indexMarkdown: string,
+  sources: Record<string, string>,
+  ext: string,
+): { categories: Category[]; articles: Article[] } {
   const categories: Category[] = []
   const articles: Article[] = []
   parseList(indexMarkdown).forEach((section, i) => {
     const id = `section-${i + 1}`
     categories.push({ id, name: section.name })
-    for (const article of parseEntries(section.lines, id)) {
+    for (const article of parseEntries(section.lines, id, ext)) {
       articles.push({ ...article, minutes: minutesOf(sources[article.url] ?? '') })
     }
   })

@@ -1,7 +1,15 @@
 import { withBase } from 'vitepress'
 import { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator } from '@/components/liquid-glass/glass-button-group'
-import { GlassMenu, GlassMenuContent, GlassMenuItem, GlassMenuTrigger } from '@/components/liquid-glass/glass-menu'
-import { bridge, pageOf, usePath } from './bridge'
+import {
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuGroup,
+  GlassMenuItem,
+  GlassMenuLabel,
+  GlassMenuSeparator,
+  GlassMenuTrigger,
+} from '@/components/liquid-glass/glass-menu'
+import { bridge, pageOf, useOutline, usePath } from './bridge'
 import { Icon } from './Icon'
 import { searchState, useSearchKeys } from './searchState'
 
@@ -12,13 +20,19 @@ const links = [
   { href: '/about', label: 'About' },
 ]
 
+/** To a heading of the page (its link is "#…"): VitePress scrolls there itself, under the bar. */
+const jump = (link: string) => bridge.go(`${location.pathname}${link}`)
+
 /**
  * The site's bar, on every page: one body of glass with the site's name, its three pages
  * and the search. The links are links (VitePress follows them as it does any other).
- * Under 640 px the pages are a menu, and it is the bar's own glass that grows into it.
+ * Under 640 px the pages are a menu, and it is the bar's own glass that grows into it;
+ * the sections of an article are in that menu too (where VitePress's own second bar
+ * would have had them on a screen that narrow).
  */
 export function GlassNav() {
   const path = usePath()
+  const outline = useOutline()
   useSearchKeys()
   return (
     <nav aria-label="Site" className="flex w-full justify-center">
@@ -60,7 +74,8 @@ export function GlassNav() {
             </GlassButtonGroupItem>
           </GlassMenuTrigger>
         </GlassButtonGroup>
-        <GlassMenuContent align="end">
+        {/* `max-w-*`: a heading can be longer than a phone is wide. */}
+        <GlassMenuContent align="end" className="max-w-[calc(100vw-2rem)]">
           {links.map((link) => (
             <GlassMenuItem key={link.href} onSelect={() => void bridge.go(withBase(link.href))}>
               {link.label}
@@ -70,6 +85,20 @@ export function GlassNav() {
             <Icon name="search" />
             Search
           </GlassMenuItem>
+          {outline.length > 0 && (
+            <>
+              <GlassMenuSeparator />
+              <GlassMenuGroup>
+                <GlassMenuLabel>On this page</GlassMenuLabel>
+                {outline.map((heading) => (
+                  /* `whitespace-normal!`: the item's own is not to wrap, and these do. */
+                  <GlassMenuItem key={heading.link} className="h-auto min-h-10 whitespace-normal! py-2 text-left" onSelect={() => void jump(heading.link)}>
+                    {heading.title}
+                  </GlassMenuItem>
+                ))}
+              </GlassMenuGroup>
+            </>
+          )}
         </GlassMenuContent>
       </GlassMenu>
     </nav>

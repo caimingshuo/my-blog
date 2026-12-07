@@ -1,26 +1,18 @@
 ---
-layout: doc
+layout: glass-list
+pageClass: page-articles
 ---
-
-<style>
-.VPDoc h2 {
-  font-family: 'Playfair Display', 'Noto Serif SC', serif !important;
-  font-weight: 500;
-  font-size: 1.5rem;
-  margin-top: 48px;
-  margin-bottom: 16px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.VPDoc h2:first-of-type {
-  margin-top: 24px;
-}
-</style>
 
 # Articles
 
 所有文章列表。
+
+<!-- This list is written by hand, and the page is built from it while the site is
+     (theme/data/articles.data.ts): a "## …" line starts a section, and each article is one line,
+
+       - [Title](./file.md) - *Month D, YYYY* - one line on what the article is about
+
+     The section is the tab the article is filed under on the page. -->
 
 ## AI & 技术
 
@@ -97,7 +89,3 @@ layout: doc
 - [我的桌面装备 2026](./my-desk-setup-2026.md) - *Mar 28, 2026* - 一个研究生的桌面EDC分享：MacBook、4K显示器、机械键盘、降噪耳机等
 
 - [Weekly Reading #1 - 有趣的链接分享](./weekly-reading.md) - *Jan 10, 2026* - 本周阅读的一些有趣文章、工具和资源分享
-
----
-
- [← Back to Home](../)

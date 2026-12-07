@@ -1,5 +1,6 @@
 import { createElement, useEffect, useRef } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import type MiniSearch from 'minisearch'
 import { withBase } from 'vitepress'
 import { GlassSearch, type GlassSearchItem, type GlassSearchLayer } from '@/components/liquid-glass/glass-search'
 import { shortDate } from '../../data/articles'
@@ -22,15 +23,14 @@ const categoryName = new Map(articles.categories.map((category) => [category.id,
 
 type Hit = { id: string; title: string; titles: string[] }
 
-let loading: Promise<unknown> | null = null
+let loading: Promise<MiniSearch<Hit>> | null = null
 
 /** The full-text index, as VitePress's own search box loads it (and with its ranking). */
 async function index() {
   loading ??= (async () => {
     const [{ default: indexes }, { default: MiniSearch }] = await Promise.all([import('@localSearchIndex'), import('minisearch')])
     const load = indexes.root ?? Object.values(indexes)[0]
-    const json = (await load())?.default
-    return MiniSearch.loadJSON<Hit>(json, {
+    return MiniSearch.loadJSON<Hit>((await load()).default, {
       fields: ['title', 'titles', 'text'],
       storeFields: ['title', 'titles'],
       searchOptions: { fuzzy: 0.2, prefix: true, boost: { title: 4, text: 2, titles: 1 } },
@@ -113,10 +113,17 @@ function GlassSearchPalette() {
   const outside = () => searchState.hide()
   return (
     <div ref={box} className="fixed inset-0 z-50 flex justify-center px-4 pt-[16vh]" onPointerDown={outside}>
-      <div aria-hidden="true" className="absolute inset-0 bg-black/60" onPointerDown={outside} />
+      <div aria-hidden="true" className="absolute inset-0 bg-black/70" onPointerDown={outside} />
+      {/* Colour for the glass to bend: over a plain dark veil there is none, and the field
+          would be a line around nothing. A plain element with gradients, the only kind it reads. */}
+      <div aria-hidden="true" className="search-lights absolute inset-0" />
       <GlassSearch
         arrive
         tempo="quick"
+        /* As tinted as the bar is: a result must be the thing that reads, not the page's own
+           title showing through the list. The frost is heavier for the same reason. */
+        tint={0.86}
+        blur={6}
         label="Search"
         placeholder="Search the blog"
         className="relative w-full max-w-xl"

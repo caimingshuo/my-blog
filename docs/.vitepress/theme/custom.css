@@ -20,14 +20,34 @@ body {
 }
 
 /* The bar is one body of glass (components/glass/nav.tsx). VitePress's own bar is kept only
-   as its place on the page: a strip 64 px tall that none of VitePress's bar shows in. */
+   as its place on the page: a strip 64 px tall that none of VitePress's bar shows in.
+   It is fixed at every width: under 960 px VitePress lets its own bar scroll away and keeps
+   a second one ("Return to top", the sections) at the top instead. Here the glass is the bar
+   wherever the page is scrolled, the sections are in its menu and the way back to the top is
+   its button, so that second one is not shown. */
 .VPNav {
   background: transparent !important;
   border-bottom: none;
 }
 
 .VPNavBar {
+  position: fixed !important;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: var(--vp-z-index-nav);
   background: transparent !important;
+}
+
+.VPLocalNav {
+  display: none !important;
+}
+
+/* The page starts under the fixed bar. VitePress leaves that room from 960 px up; under that its
+   own bar stood in the flow, in front of the page. (The home and articles pages take it back:
+   their first screen is the bar's to float over.) */
+.VPContent {
+  padding-top: var(--vp-nav-height);
 }
 
 .VPNavBar .title,
@@ -55,13 +75,6 @@ body {
   background: transparent !important;
 }
 
-/* The bar with "On this page", above an article on a narrow screen: like the bar above it,
-   no line and the page's own dark, a little see-through for the lights behind. */
-.VPLocalNav {
-  border-bottom: none;
-  background: rgba(10, 10, 10, 0.86) !important;
-}
-
 /* Soft lights for the glass to bend, fixed behind every page. A plain element with
    gradients, because that is what the glass can read: it does not see shadows, filters
    or pseudo-elements. */
@@ -81,17 +94,39 @@ html.search-open {
   overflow: hidden;
 }
 
+/* And the search's glass has colour to bend: the field opens a sixth of the way down, in the
+   middle of the width, and the lights are around it. */
+.search-lights {
+  pointer-events: none;
+  background:
+    radial-gradient(30% 22% at 50% 30%, rgba(167, 139, 250, 0.5), transparent 70%),
+    radial-gradient(22% 18% at 24% 20%, rgba(244, 182, 210, 0.34), transparent 70%),
+    radial-gradient(24% 20% at 78% 34%, rgba(96, 165, 250, 0.36), transparent 70%);
+}
+
 .VPDoc h1 {
   font-family: 'DM Sans', 'Noto Serif SC', sans-serif;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
+/* The sections of an article: the serif, with a line under each, that every article has had.
+   (That came from a <style> block at the top of the articles page, which VitePress puts in
+   the stylesheet every page loads. The block went when the articles page came to be drawn by
+   the theme, so the rule is written here, where it can be seen.) */
 .VPDoc h2 {
-  font-family: 'DM Sans', 'Noto Serif SC', sans-serif;
-  font-weight: 500;
+  margin-top: 48px;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
   border-top: none;
-  margin-top: 32px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: 'Playfair Display', 'Noto Serif SC', serif;
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.VPDoc h2:first-of-type {
+  margin-top: 24px;
 }
 
 .VPDoc p {
@@ -107,8 +142,24 @@ html.search-open {
   text-decoration: underline;
 }
 
+/* The sections beside an article. A heading written in Chinese is often longer than that
+   column: whole on two lines reads better than cut off with "…". */
+.Layout .VPDocAsideOutline .outline-link {
+  padding-top: 5px;
+  padding-bottom: 5px;
+  line-height: 1.6;
+  white-space: normal;
+}
+
 .VPFooter {
   border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+@media (max-width: 760px) {
+  /* Room at the end of the page for the glass button that goes back to the top. */
+  .VPFooter {
+    padding-bottom: 72px;
+  }
 }
 
 /* Custom scrollbar */
@@ -129,806 +180,364 @@ html.search-open {
   background: rgba(255, 255, 255, 0.2);
 }
 
-.home-shell {
-  --home-bg: #06070a;
-  --home-bg-soft: #11131a;
-  --home-text: rgba(255, 248, 244, 0.96);
-  --home-muted: rgba(255, 242, 235, 0.64);
-  --home-faint: rgba(255, 242, 235, 0.38);
-  --home-line: rgba(255, 255, 255, 0.12);
-  --home-accent: #f4b6d2;
-  --home-accent-2: #9c89ff;
-  --home-accent-3: #7ad7c2;
+/* ── The home page (components/glass/home.tsx) ──────────────────────────────
+   The title the page has always had, and under it what the blog holds: the latest
+   articles and the writer, each on a card of glass. The words and the layout are
+   here; the glass is the kit's. */
+
+/* The first screen starts under the bar, which floats over it. */
+.Layout.page-home .VPContent,
+.Layout.page-articles .VPContent {
+  margin-top: calc(-1 * var(--vp-nav-height));
+}
+
+.home {
   position: relative;
-  min-height: 100vh;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 18% 22%, rgba(244, 182, 210, 0.2), transparent 24%),
-    radial-gradient(circle at 82% 18%, rgba(156, 137, 255, 0.18), transparent 22%),
-    radial-gradient(circle at 50% 70%, rgba(122, 215, 194, 0.12), transparent 28%),
-    linear-gradient(180deg, #08090d 0%, #090b11 38%, #05060a 100%);
-  color: var(--home-text);
-  font-family: 'Manrope', 'PingFang SC', 'Helvetica Neue', sans-serif;
+  padding-bottom: 96px;
 }
 
-.home-shell * {
-  box-sizing: border-box;
+/* Colour for the glass to bend: plain elements with gradients, the only kind it reads.
+   One in each part of the page, so that each sits where that part is, however tall the
+   page comes out. */
+.home-hero,
+.home-section {
+  position: relative;
 }
 
-.home-shell::before,
-.home-shell::after {
-  content: '';
-  position: absolute;
-  inset: auto;
-  pointer-events: none;
-  filter: blur(8px);
-}
-
-.home-shell::before {
-  width: 540px;
-  height: 540px;
-  top: -120px;
-  left: -120px;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(244, 182, 210, 0.26), transparent 44%),
-    radial-gradient(circle at 30% 34%, rgba(255, 255, 255, 0.16), transparent 18%);
-  opacity: 0.9;
-}
-
-.home-shell::after {
-  width: 620px;
-  height: 620px;
-  right: -160px;
-  bottom: -180px;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(156, 137, 255, 0.18), transparent 46%),
-    radial-gradient(circle at 55% 40%, rgba(122, 215, 194, 0.16), transparent 22%);
-  opacity: 0.85;
-}
-
-.home-grid {
+.home-lights {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65), transparent 92%);
+  z-index: -1;
   pointer-events: none;
 }
 
-.home-flower {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  opacity: 0.62;
-  filter: blur(1px);
-  animation: drift 12s ease-in-out infinite;
-}
-
-.home-flower::before,
-.home-flower::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-}
-
-.home-flower--one {
-  top: 14%;
-  left: 8%;
-  width: 160px;
-  height: 160px;
-  background: radial-gradient(circle at 50% 50%, rgba(244, 182, 210, 0.26), transparent 60%);
-}
-
-.home-flower--one::before {
-  transform: rotate(35deg);
+.home-hero .home-lights {
   background:
-    radial-gradient(ellipse at top, rgba(255, 214, 232, 0.38), transparent 48%),
-    radial-gradient(ellipse at right, rgba(244, 182, 210, 0.22), transparent 46%),
-    radial-gradient(ellipse at bottom, rgba(255, 214, 232, 0.34), transparent 48%),
-    radial-gradient(ellipse at left, rgba(244, 182, 210, 0.2), transparent 46%);
+    radial-gradient(44% 40% at 22% 16%, rgba(167, 139, 250, 0.36), transparent 70%),
+    radial-gradient(38% 34% at 80% 22%, rgba(244, 182, 210, 0.28), transparent 70%);
 }
 
-.home-flower--two {
-  right: 10%;
-  top: 18%;
-  width: 220px;
-  height: 220px;
-  animation-delay: -4s;
-  background: radial-gradient(circle at 50% 50%, rgba(156, 137, 255, 0.18), transparent 62%);
-}
-
-.home-flower--two::before {
-  transform: rotate(-20deg);
+.home-lights-latest {
   background:
-    radial-gradient(ellipse at top, rgba(191, 179, 255, 0.28), transparent 46%),
-    radial-gradient(ellipse at right, rgba(156, 137, 255, 0.18), transparent 44%),
-    radial-gradient(ellipse at bottom, rgba(191, 179, 255, 0.24), transparent 46%),
-    radial-gradient(ellipse at left, rgba(122, 215, 194, 0.16), transparent 42%);
+    radial-gradient(46% 70% at 12% 30%, rgba(139, 92, 246, 0.22), transparent 70%),
+    radial-gradient(40% 70% at 90% 75%, rgba(96, 165, 250, 0.18), transparent 70%),
+    radial-gradient(30% 60% at 62% 20%, rgba(244, 182, 210, 0.1), transparent 70%);
 }
 
-.home-flower--three {
-  left: 14%;
-  bottom: 10%;
-  width: 180px;
-  height: 180px;
-  animation-delay: -7s;
-  background: radial-gradient(circle at 50% 50%, rgba(122, 215, 194, 0.16), transparent 60%);
-}
-
-.home-flower--three::before {
-  transform: rotate(18deg);
+.home-lights-about {
   background:
-    radial-gradient(ellipse at top, rgba(122, 215, 194, 0.2), transparent 46%),
-    radial-gradient(ellipse at right, rgba(244, 182, 210, 0.14), transparent 44%),
-    radial-gradient(ellipse at bottom, rgba(122, 215, 194, 0.16), transparent 44%),
-    radial-gradient(ellipse at left, rgba(255, 255, 255, 0.12), transparent 36%);
+    radial-gradient(40% 110% at 20% 50%, rgba(122, 215, 194, 0.16), transparent 70%),
+    radial-gradient(40% 110% at 85% 50%, rgba(167, 139, 250, 0.16), transparent 70%);
 }
 
-@keyframes drift {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(0, -12px, 0) scale(1.04);
-  }
-}
-
-.home-inner {
-  position: relative;
-  z-index: 1;
-  width: min(1180px, calc(100% - 40px));
-  margin: 0 auto;
-  padding: 36px 0 56px;
-}
-
-.home-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 28px;
-  padding: 14px 18px;
-  border: 1px solid var(--home-line);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 18px 48px rgba(0, 0, 0, 0.34);
-  backdrop-filter: blur(26px) saturate(160%);
-  -webkit-backdrop-filter: blur(26px) saturate(160%);
-  border-radius: 999px;
-}
-
-.home-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.home-brand-mark {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: white;
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.25rem;
-  font-weight: 700;
-  background:
-    radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.7), transparent 24%),
-    linear-gradient(135deg, rgba(244, 182, 210, 0.9), rgba(156, 137, 255, 0.72));
-  box-shadow: 0 10px 30px rgba(156, 137, 255, 0.25);
-}
-
-.home-brand-copy strong {
-  display: block;
-  font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-
-.home-brand-copy span {
-  display: block;
-  font-size: 0.78rem;
-  color: var(--home-faint);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.home-toplinks {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.home-toplinks a {
-  color: var(--home-muted);
-  text-decoration: none;
-  font-size: 0.92rem;
-  padding: 9px 14px;
-  border-radius: 999px;
-  transition: 220ms ease;
-}
-
-.home-toplinks a:hover {
-  color: var(--home-text);
-  background: rgba(255, 255, 255, 0.08);
-}
-
+/* The first screen is the title. On a tall window it does not grow past 760 px: what comes
+   under it shows there is more, instead of empty space. */
 .home-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.85fr);
-  gap: 28px;
-  align-items: stretch;
-}
-
-.glass-panel {
-  position: relative;
-  border: 1px solid var(--home-line);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 25px 80px rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(30px) saturate(170%);
-  -webkit-backdrop-filter: blur(30px) saturate(170%);
-}
-
-.hero-main {
-  padding: 38px;
-  border-radius: 38px;
-  min-height: 74vh;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  overflow: hidden;
-}
-
-.hero-main::before {
-  content: '';
-  position: absolute;
-  inset: auto auto -80px -40px;
-  width: 300px;
-  height: 300px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(244, 182, 210, 0.16), transparent 68%);
-  pointer-events: none;
-}
-
-.hero-eyebrow {
-  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  width: fit-content;
-  padding: 8px 14px;
-  margin-bottom: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--home-muted);
-  font-size: 0.84rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.hero-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--home-accent), var(--home-accent-2));
-  box-shadow: 0 0 18px rgba(244, 182, 210, 0.6);
+  justify-content: center;
+  min-height: min(calc(100svh - var(--vp-nav-height)), 760px);
+  padding: 24px 20px 72px;
+  text-align: center;
 }
 
 .home-title {
   margin: 0;
-  max-width: 9.5ch;
-  font-family: 'Cormorant Garamond', 'Noto Serif SC', serif;
-  font-weight: 600;
-  font-size: clamp(4.2rem, 9vw, 7.6rem);
-  line-height: 0.9;
-  letter-spacing: -0.04em;
-  text-wrap: balance;
-  text-shadow: 0 8px 36px rgba(0, 0, 0, 0.34);
-}
-
-.home-title em {
-  font-style: italic;
-  color: rgba(255, 230, 242, 0.94);
+  font-family: 'Great Vibes', cursive;
+  font-size: clamp(3rem, 11vw, 7.25rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  text-shadow:
+    0 0 24px rgba(167, 139, 250, 0.28),
+    0 0 56px rgba(244, 182, 210, 0.16);
 }
 
 .home-subtitle {
-  margin: 24px 0 0;
-  max-width: 32rem;
-  color: var(--home-muted);
-  font-size: 1.05rem;
-  line-height: 1.9;
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 30px;
-}
-
-.hero-button,
-.hero-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-  border-radius: 999px;
-  transition: transform 220ms ease, background 220ms ease, color 220ms ease, border-color 220ms ease;
-}
-
-.hero-button {
-  padding: 14px 20px;
-  color: #140f1b;
-  font-weight: 700;
-  background: linear-gradient(135deg, rgba(255, 232, 241, 0.94), rgba(212, 236, 255, 0.92));
-  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.28);
-}
-
-.hero-link {
-  padding: 13px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: var(--home-text);
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.hero-button:hover,
-.hero-link:hover {
-  transform: translateY(-2px);
-}
-
-.hero-notes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 34px;
-}
-
-.hero-note {
-  padding: 10px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--home-muted);
-  font-size: 0.9rem;
-}
-
-.hero-side {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.side-card {
-  padding: 24px;
-  border-radius: 28px;
-}
-
-.side-label {
-  display: block;
-  margin-bottom: 10px;
-  color: var(--home-faint);
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.side-card h2,
-.side-card h3,
-.side-card p {
-  margin: 0;
-}
-
-.side-card h2,
-.side-card h3 {
-  font-family: 'Cormorant Garamond', serif;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.side-card h2 {
-  font-size: 2rem;
-  line-height: 1;
-}
-
-.side-card p {
-  margin-top: 10px;
-  color: var(--home-muted);
-  line-height: 1.8;
-  font-size: 0.96rem;
-}
-
-.featured-link {
-  display: block;
-  margin-top: 18px;
-  padding: 16px 18px;
-  border-radius: 22px;
-  color: inherit;
-  text-decoration: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: 220ms ease;
-}
-
-.featured-link:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.18);
-}
-
-.featured-link strong {
-  display: block;
-  font-size: 1.05rem;
-}
-
-.featured-link span {
-  display: block;
-  margin-top: 8px;
-  color: var(--home-muted);
-  line-height: 1.7;
-  font-size: 0.92rem;
-}
-
-.petal-stack {
-  position: relative;
-  min-height: 240px;
-  overflow: hidden;
-}
-
-.petal {
-  position: absolute;
-  border-radius: 60% 40% 58% 42% / 46% 54% 46% 54%;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05)),
-    radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.18), transparent 28%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 16px 46px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-}
-
-.petal--a {
-  width: 138px;
-  height: 176px;
-  top: 16px;
-  right: 34px;
-  transform: rotate(18deg);
-}
-
-.petal--b {
-  width: 124px;
-  height: 164px;
-  top: 54px;
-  left: 22px;
-  transform: rotate(-18deg);
-}
-
-.petal--c {
-  width: 152px;
-  height: 186px;
-  bottom: -4px;
-  left: 104px;
-  transform: rotate(12deg);
-}
-
-.petal-center {
-  position: absolute;
-  left: 50%;
-  top: 53%;
-  width: 78px;
-  height: 78px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, rgba(255, 247, 230, 0.92), rgba(244, 182, 210, 0.72) 58%, rgba(156, 137, 255, 0.45) 100%);
-  box-shadow:
-    0 0 40px rgba(244, 182, 210, 0.32),
-    0 0 90px rgba(156, 137, 255, 0.16);
-}
-
-.home-bottom {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin-top: 18px;
-}
-
-.mini-card {
-  padding: 22px;
-  border-radius: 24px;
-}
-
-.mini-card strong {
-  display: block;
-  font-size: 1rem;
-  margin-bottom: 8px;
-}
-
-.mini-card p {
-  margin: 0;
-  color: var(--home-muted);
-  font-size: 0.92rem;
-  line-height: 1.75;
-}
-
-@media (max-width: 960px) {
-  .home-topbar {
-    border-radius: 28px;
-    padding: 16px;
-  }
-
-  .home-hero,
-  .home-bottom {
-    grid-template-columns: 1fr;
-  }
-
-  .hero-main {
-    min-height: auto;
-  }
-
-  .home-title {
-    max-width: none;
-  }
-}
-
-@media (max-width: 720px) {
-  .home-inner {
-    width: min(100% - 24px, 1180px);
-    padding-top: 18px;
-  }
-
-  .home-topbar {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .home-toplinks {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .hero-main,
-  .side-card,
-  .mini-card {
-    padding: 22px;
-    border-radius: 26px;
-  }
-
-  .home-title {
-    font-size: clamp(3.2rem, 18vw, 5rem);
-  }
-
-  .home-subtitle {
-    font-size: 0.98rem;
-    white-space: normal;
-  }
-
-  .petal-stack {
-    min-height: 210px;
-  }
-
-  .petal--a {
-    width: 120px;
-    height: 154px;
-    right: 8px;
-  }
-
-  .petal--b {
-    width: 104px;
-    height: 138px;
-    left: 4px;
-  }
-
-  .petal--c {
-    width: 128px;
-    height: 156px;
-    left: 64px;
-  }
-}
-
-.home-shell {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 32px 20px;
-  background:
-    radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.07), transparent 18%),
-    radial-gradient(circle at 22% 28%, rgba(167, 139, 250, 0.14), transparent 22%),
-    radial-gradient(circle at 78% 30%, rgba(244, 182, 210, 0.13), transparent 24%),
-    radial-gradient(circle at 50% 78%, rgba(255, 255, 255, 0.05), transparent 28%),
-    linear-gradient(180deg, #08080a 0%, #0a0a0d 48%, #08080a 100%) !important;
-  overflow: hidden;
-}
-
-.home-shell::before,
-.home-shell::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  opacity: 0.8;
-}
-
-.home-shell::before {
-  width: 520px;
-  height: 520px;
-  top: 2%;
-  left: 50%;
-  transform: translateX(-50%) rotate(8deg);
-  border-radius: 58% 42% 52% 48% / 44% 58% 42% 56%;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.06), transparent 30%),
-    radial-gradient(ellipse at top, rgba(244, 182, 210, 0.18), transparent 46%),
-    radial-gradient(ellipse at right, rgba(167, 139, 250, 0.14), transparent 42%),
-    radial-gradient(ellipse at bottom, rgba(255, 219, 233, 0.14), transparent 46%),
-    radial-gradient(ellipse at left, rgba(167, 139, 250, 0.12), transparent 42%);
-  filter: blur(42px);
-}
-
-.home-shell::after {
-  width: 620px;
-  height: 620px;
-  bottom: -8%;
-  left: 50%;
-  transform: translateX(-50%) rotate(-10deg);
-  border-radius: 46% 54% 40% 60% / 58% 42% 58% 42%;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.04), transparent 32%),
-    radial-gradient(ellipse at top, rgba(255, 219, 233, 0.10), transparent 42%),
-    radial-gradient(ellipse at right, rgba(167, 139, 250, 0.10), transparent 42%),
-    radial-gradient(ellipse at bottom, rgba(255, 255, 255, 0.07), transparent 46%),
-    radial-gradient(ellipse at left, rgba(244, 182, 210, 0.10), transparent 40%);
-  filter: blur(66px);
-}
-
-.home-grid,
-.home-flower {
-  display: none !important;
-}
-
-.home-minimal {
-  position: relative;
-  z-index: 1;
-  width: min(900px, 100%);
-  text-align: center;
-}
-
-.home-minimal::before,
-.home-minimal::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.7;
-  filter: blur(24px);
-}
-
-.home-minimal::before {
-  width: 220px;
-  height: 220px;
-  top: 6%;
-  left: 8%;
-  transform: rotate(-18deg);
-  border-radius: 60% 40% 62% 38% / 40% 58% 42% 60%;
-  background:
-    radial-gradient(ellipse at top, rgba(244, 182, 210, 0.16), transparent 44%),
-    radial-gradient(ellipse at bottom, rgba(255, 255, 255, 0.08), transparent 48%);
-}
-
-.home-minimal::after {
-  width: 240px;
-  height: 240px;
-  right: 8%;
-  bottom: 10%;
-  transform: rotate(22deg);
-  border-radius: 42% 58% 40% 60% / 56% 42% 58% 44%;
-  background:
-    radial-gradient(ellipse at top, rgba(167, 139, 250, 0.16), transparent 44%),
-    radial-gradient(ellipse at bottom, rgba(244, 182, 210, 0.10), transparent 46%);
-}
-
-.home-minimal-title {
-  margin: 0;
-  font-family: 'Great Vibes', cursive;
-  font-weight: 400;
-  font-size: clamp(4.2rem, 11vw, 7.25rem);
-  color: #ffffff;
-  letter-spacing: 0.02em;
-  line-height: 1.05;
-  white-space: nowrap;
-  text-shadow:
-    0 0 24px rgba(167, 139, 250, 0.24),
-    0 0 48px rgba(167, 139, 250, 0.14),
-    0 0 72px rgba(244, 182, 210, 0.10);
-  transform: scale(1.04);
-  transform-origin: center;
-}
-
-.home-minimal-subtitle {
-  margin: 20px 0 0;
+  margin: 18px 0 0;
   font-family: 'Playfair Display', 'Noto Serif SC', serif;
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
   font-style: italic;
-  font-weight: 400;
-  font-size: clamp(1rem, 2vw, 1.25rem);
-  color: rgba(255, 255, 255, 0.45);
   letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.62);
 }
 
-.home-minimal-actions {
+.home-who {
+  margin: 20px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.home-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 40px;
+  gap: 12px;
+  margin-top: 36px;
+}
+
+.home-section {
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+}
+
+.home-section + .home-section {
   margin-top: 56px;
 }
 
-.home-minimal-link {
-  position: relative;
-  padding: 8px 0;
-  color: rgba(255, 255, 255, 0.35);
-  text-decoration: none;
-  font-family: 'Playfair Display', 'Noto Serif SC', serif;
-  font-size: 0.95rem;
-  letter-spacing: 0.08em;
-  text-transform: lowercase;
-  transition: color 0.3s ease;
+.home-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
 }
 
-.home-minimal-link::after {
+.home-section-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+}
+
+.home-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.62);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.home-more:hover {
+  color: #ffffff;
+}
+
+.home-more svg {
+  width: 16px;
+  height: 16px;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* ── A card of glass with an article on it (the home page and the articles page) ──
+   The card is the link: the title's link reaches over the whole card. */
+.home-grid > li,
+.list-grid > li {
+  display: grid;
+}
+
+.glass-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 200px;
+  padding: 22px 24px 20px;
+}
+
+.glass-card-meta {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.glass-card-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.glass-card-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.glass-card-title a::after {
   content: '';
   position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 0;
-  height: 1px;
-  background: rgba(167, 139, 250, 0.9);
-  transition: width 0.3s ease;
+  inset: 0;
+  border-radius: 28px;
 }
 
-.home-minimal-link:hover {
-  color: rgba(167, 139, 250, 0.95);
+.glass-card:hover .glass-card-title {
+  color: #e9d5ff;
 }
 
-.home-minimal-link:hover::after {
-  width: 100%;
+.glass-card-desc {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.62);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.glass-card-foot {
+  margin: auto 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.home-about-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) auto;
+  align-items: center;
+  gap: 20px 40px;
+  padding: 28px 32px;
+}
+
+.home-about-name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.home-about-line {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.home-about-research {
+  margin-top: 12px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.home-about-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 960px) {
+  .home-about-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 22px 22px 24px;
+  }
+
+  .home-about-links {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 760px) {
+  /* The first screen is the title, and the first of the articles shows there is more. */
+  .home-hero {
+    min-height: calc(100svh - var(--vp-nav-height) - 132px);
+    padding-bottom: 56px;
+  }
+
+  .home-section {
+    width: min(1120px, calc(100% - 32px));
+  }
+
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── The articles page (components/glass/list.tsx) ──────────────────────────
+   Every article on a card of glass, under the tabs of the list's sections. Its first
+   screen starts under the bar, as the home page's does. */
+
+.list {
+  position: relative;
+  padding: 136px 0 96px;
+}
+
+/* Colour for the glass to bend, all the way down the page. */
+.list-lights {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 6% at 14% 5%, rgba(167, 139, 250, 0.3), transparent 70%),
+    radial-gradient(34% 5% at 86% 8%, rgba(244, 182, 210, 0.22), transparent 70%),
+    radial-gradient(38% 6% at 18% 30%, rgba(96, 165, 250, 0.16), transparent 70%),
+    radial-gradient(38% 6% at 84% 52%, rgba(139, 92, 246, 0.16), transparent 70%),
+    radial-gradient(38% 6% at 16% 74%, rgba(122, 215, 194, 0.14), transparent 70%),
+    radial-gradient(38% 6% at 84% 95%, rgba(167, 139, 250, 0.14), transparent 70%);
+}
+
+.list-head {
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto 40px;
+  text-align: center;
+}
+
+.list-title {
+  margin: 0;
+  font-family: 'Great Vibes', cursive;
+  font-size: clamp(3rem, 7vw, 4.75rem);
+  font-weight: 400;
+  line-height: 1.1;
+  color: #ffffff;
+  text-shadow: 0 0 28px rgba(167, 139, 250, 0.3);
+}
+
+.list-subtitle {
+  margin: 14px 0 0;
+  font-family: 'Playfair Display', 'Noto Serif SC', serif;
+  font-size: clamp(1rem, 1.6vw, 1.15rem);
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.list-tabs {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+.list-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+}
+
+@media (max-width: 1000px) {
+  .list-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 640px) {
-  .home-shell {
-    padding: 24px 18px;
+  .list {
+    padding-top: 112px;
   }
 
-  .home-shell::before {
-    width: 360px;
-    height: 360px;
-    top: 10%;
+  .list-head,
+  .list-grid {
+    width: calc(100% - 32px);
   }
 
-  .home-shell::after {
-    width: 420px;
-    height: 420px;
-    bottom: -2%;
-  }
-
-  .home-minimal::before,
-  .home-minimal::after {
-    width: 150px;
-    height: 150px;
-    filter: blur(20px);
-  }
-
-  .home-minimal-subtitle {
-    font-size: 0.96rem;
-  }
-
-  .home-minimal-actions {
-    gap: 28px;
-    margin-top: 44px;
+  .list-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
