@@ -89,6 +89,36 @@ body {
     radial-gradient(70% 46% at 50% 108%, rgba(122, 215, 194, 0.10), transparent 72%);
 }
 
+/* The bead of glass that follows the pointer (components/glass/bead.tsx): over the page and
+   under the bar, so that it goes into the bar's glass where the pointer does. It takes no
+   pointer events of its own: what is under it is used as if it were not there. */
+.bead {
+  position: fixed;
+  top: 0;
+  left: 0;
+  /* Over the page (10), under the glass controls (20) and the bar (VitePress's own 30). */
+  z-index: 10;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.bead[data-shown] {
+  visibility: visible;
+}
+
+/* The glass controls stand over the bead: moved onto one, the bead goes under it and the
+   control answers the pointer itself (it swells). The bar is fixed and above already. */
+.home-actions > [data-glass-host],
+.list-tabs > [data-glass-host] {
+  z-index: 20;
+}
+
+@media print {
+  .bead {
+    display: none;
+  }
+}
+
 /* While the search is open the page waits behind it (components/glass/search.tsx). */
 html.search-open {
   overflow: hidden;

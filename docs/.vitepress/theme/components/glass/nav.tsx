@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { withBase } from 'vitepress'
+import { getGlassEngine, stepSpring, type Spring } from '@/components/liquid-glass/engine'
 import { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator } from '@/components/liquid-glass/glass-button-group'
 import {
   GlassMenu,
@@ -9,6 +11,7 @@ import {
   GlassMenuSeparator,
   GlassMenuTrigger,
 } from '@/components/liquid-glass/glass-menu'
+import { mountBead } from './bead'
 import { bridge, pageOf, useOutline, usePath } from './bridge'
 import { Icon } from './Icon'
 import { searchState, useSearchKeys } from './searchState'
@@ -23,6 +26,104 @@ const links = [
 /** To a heading of the page (its link is "#…"): VitePress scrolls there itself, under the bar. */
 const jump = (link: string) => bridge.go(`${location.pathname}${link}`)
 
+/** The highlight's edges on their way: the one that leads comes in fast, the one that trails follows slower, so it stretches as it flows. */
+const LEAD = { omega: 34, zeta: 0.9 }
+const TRAIL = { omega: 17, zeta: 0.8 }
+
+/**
+ * The bar's highlight, which flows to where the pointer is. At rest it is the page's own
+ * link; under the pointer it is the link there, and between the two it travels as one body:
+ * its leading edge runs ahead and its trailing edge follows, so that it stretches along
+ * the way, and it is a little taller while it moves, as the kit's lens is.
+ *
+ * It is a flat pill in the bar's glass, as the selected segment of a segmented control is
+ * at rest; the bar is one body of glass already (a lens within a lens bends nothing).
+ * Until it is first placed, and without WebGL2 or JavaScript, the page's own link carries
+ * the highlight itself (`bg-white/12`, which the bar's `data-lens` turns off).
+ */
+function NavLens({ path }: { path: string }) {
+  const lens = useRef<HTMLSpanElement>(null)
+  // Kept from one page to the next: on the way to another page the highlight travels.
+  const springs = useRef({ left: { x: 0, v: 0 } as Spring, right: { x: 0, v: 0 } as Spring, placed: false })
+
+  useEffect(() => {
+    const el = lens.current
+    const engine = getGlassEngine()
+    const bar = el?.parentElement
+    if (!el || !bar || !engine) return
+    const { left, right } = springs.current
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let over: HTMLElement | null = null
+
+    const step = (dt: number) => {
+      // The link it belongs on: the one under the pointer, else the page's own.
+      const link = over ?? bar.querySelector<HTMLElement>('[data-nav-lens][aria-current="page"]')
+      const box = link?.getBoundingClientRect()
+      if (!link || !box || box.width < 1) {
+        // Nothing to lie on (on a phone the links are a menu): the lens is not there.
+        el.style.visibility = 'hidden'
+        springs.current.placed = false
+        return false
+      }
+      const at = bar.getBoundingClientRect()
+      const to = box.left - at.left
+      const edge = box.right - at.left
+      if (!springs.current.placed || still) {
+        left.x = to
+        right.x = edge
+        left.v = right.v = 0
+      }
+      const forward = (to + edge) / 2 > (left.x + right.x) / 2
+      const a = still ? false : stepSpring(left, to, forward ? TRAIL : LEAD, dt)
+      const b = still ? false : stepSpring(right, edge, forward ? LEAD : TRAIL, dt)
+      // Taller while it is stretched, by a share of how far it is past its own width.
+      const grow = Math.min(3, Math.max(0, right.x - left.x - (edge - to)) * 0.12)
+      el.style.transform = `translate(${left.x.toFixed(2)}px, ${(box.top - at.top - grow).toFixed(2)}px)`
+      el.style.width = `${Math.max(0, right.x - left.x).toFixed(2)}px`
+      el.style.height = `${(box.height + 2 * grow).toFixed(2)}px`
+      if (!springs.current.placed) {
+        springs.current.placed = true
+        // From now on the lens is the highlight: the link's own goes.
+        bar.dataset.lens = ''
+        el.style.visibility = 'visible'
+      }
+      return a || b
+    }
+    const go = () => void engine.drive(step)
+
+    const enter = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return
+      const link = (event.target as Element).closest<HTMLElement>('[data-nav-lens]')
+      if (link && link !== over) {
+        over = link
+        go()
+      }
+    }
+    const leave = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return
+      const link = (event.target as Element).closest<HTMLElement>('[data-nav-lens]')
+      if (link && link === over && !link.contains(event.relatedTarget as Node | null)) {
+        over = null
+        go()
+      }
+    }
+    // The bar's own width changes (the window, the search's word coming in): the links move in it.
+    const size = new ResizeObserver(go)
+    size.observe(bar)
+
+    bar.addEventListener('pointerover', enter)
+    bar.addEventListener('pointerout', leave)
+    go()
+    return () => {
+      size.disconnect()
+      bar.removeEventListener('pointerover', enter)
+      bar.removeEventListener('pointerout', leave)
+    }
+  }, [path])
+
+  return <span ref={lens} aria-hidden="true" className="pointer-events-none invisible absolute top-0 left-0 z-[-1] rounded-full bg-white/14" />
+}
+
 /**
  * The site's bar, on every page: one body of glass with the site's name, its three pages
  * and the search. The links are links (VitePress follows them as it does any other).
@@ -34,14 +135,17 @@ export function GlassNav() {
   const path = usePath()
   const outline = useOutline()
   useSearchKeys()
+  // The bead follows the pointer on every page, so it is put on the page by the bar, which is on every page.
+  useEffect(() => mountBead(), [])
   return (
     <nav aria-label="Site" className="flex w-full justify-center">
       <GlassMenu>
         {/* Clear glass, more tinted than a button usually is: article text passes under the bar as
               the page scrolls, and the labels must stay the thing that reads. */}
         <GlassButtonGroup aria-label="Site" size="lg" material="clear" tint={0.86} className="max-w-full">
+          <NavLens path={path} />
           <GlassButtonGroupItem asChild>
-            <a href={withBase('/')} className="gap-2.5 pl-4 text-white">
+            <a href={withBase('/')} data-nav-lens="" className="gap-2.5 pl-4 text-white">
               <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-linear-to-br from-[#f4b6d2] to-[#8b5cf6]" />
               {TITLE}
             </a>
@@ -55,9 +159,9 @@ export function GlassNav() {
               <GlassButtonGroupItem
                 key={link.href}
                 asChild
-                className={`max-sm:hidden ${active ? 'bg-white/12 text-white' : 'text-white/70 hover:text-white'}`}
+                className={`max-sm:hidden ${active ? 'bg-white/12 text-white [[data-lens]_&]:bg-transparent' : 'text-white/70 hover:text-white'}`}
               >
-                <a href={withBase(link.href)} aria-current={active ? 'page' : undefined}>
+                <a href={withBase(link.href)} data-nav-lens="" aria-current={active ? 'page' : undefined}>
                   {link.label}
                 </a>
               </GlassButtonGroupItem>

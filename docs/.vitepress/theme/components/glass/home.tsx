@@ -6,6 +6,7 @@ import { shortDate } from '../../data/articles'
 import { data as profile } from '../../data/about.data'
 import { data as articles } from '../../data/articles.data'
 import { Icon } from './Icon'
+import { CARD_GLASS, Follow } from './follow'
 
 /* The home page: the title it has always had, and under it what the blog holds: the
    latest articles on cards of glass, and who writes it (read from the About page).
@@ -54,8 +55,8 @@ export function GlassHome() {
         </div>
         <ul className="home-grid">
           {latest.map((article, i) => (
-            <li key={article.url} className="relative">
-              <GlassCard className="glass-card" role="group" aria-label={article.title}>
+            <Follow key={article.url}>
+              <GlassCard className="glass-card" role="group" aria-label={article.title} optics={CARD_GLASS}>
                 <p className="glass-card-meta">
                   <time dateTime={article.date}>{shortDate(article.date)}</time>
                   <span aria-hidden="true"> · </span>
@@ -70,7 +71,7 @@ export function GlassHome() {
               {/* One badge on the page, on the one card worth a second look. (A named colour: the
                   kit's own default is an arbitrary value, which Tailwind sorts before these.) */}
               {i === 0 && <GlassBadge className="absolute -top-2.5 -right-2.5 bg-violet-600">New</GlassBadge>}
-            </li>
+            </Follow>
           ))}
         </ul>
       </section>
@@ -78,7 +79,7 @@ export function GlassHome() {
       {profile.name && (
         <section className="home-section" aria-label="About the writer">
           <div aria-hidden="true" className="home-lights home-lights-about" />
-          <GlassCard className="home-about-card">
+          <GlassCard className="home-about-card" optics={CARD_GLASS}>
             <div className="min-w-0">
               <p className="home-about-name">{profile.name}</p>
               {profile.degrees.map((degree) => (

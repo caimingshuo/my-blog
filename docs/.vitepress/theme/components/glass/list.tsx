@@ -4,6 +4,7 @@ import { GlassCard } from '@/components/liquid-glass/glass-card'
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
 import { shortDate } from '../../data/articles'
 import { data as articles } from '../../data/articles.data'
+import { CARD_GLASS, Follow } from './follow'
 
 /* Every article of the blog: its sections as tabs (the list's own "## …" headings), and the
    articles of the chosen one on cards of glass, the newest first. The words and the layout are
@@ -37,8 +38,8 @@ export function GlassList() {
 
       <ul className="list-grid">
         {shown.map((article) => (
-          <li key={article.url} className="relative">
-            <GlassCard className="glass-card" role="group" aria-label={article.title}>
+          <Follow key={article.url}>
+            <GlassCard className="glass-card" role="group" aria-label={article.title} optics={CARD_GLASS}>
               <p className="glass-card-meta">
                 <time dateTime={article.date}>{shortDate(article.date)}</time>
                 <span aria-hidden="true"> · </span>
@@ -50,7 +51,7 @@ export function GlassList() {
               <p className="glass-card-desc">{article.description}</p>
               <p className="glass-card-foot">{article.minutes} min read</p>
             </GlassCard>
-          </li>
+          </Follow>
         ))}
       </ul>
     </main>
