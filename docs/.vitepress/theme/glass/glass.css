@@ -1,0 +1,29 @@
+/*
+ * Tailwind CSS, for the glass islands only.
+ *
+ * The liquid glass kit (components/liquid-glass) is styled with Tailwind utilities.
+ * They are generated for the kit's files and for the islands written for this blog
+ * (the @source lines below), and for nothing else: the articles keep the blog's own
+ * stylesheet. Tailwind's base stylesheet is scoped to an island as well
+ * (preflight-scoped.css, made by scripts/scope-preflight.mjs).
+ *
+ * The blog is dark by design (appearance is off in config.ts), so the kit's `dark:` styles
+ * must always apply. They answer to `data-theme="dark"`, which every island carries
+ * (ReactIsland.vue) and which the kit's own popup fallback reads as well. The class is not
+ * put on <html>: VitePress has a dark palette of its own that answers to that, and the
+ * articles are set without it.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./preflight-scoped.css" layer(base);
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* The face of the blog's home page (custom.css), with a sans-serif one for Chinese. */
+@theme {
+  --font-sans: 'Manrope', 'DM Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+}
+
+@source "../components/liquid-glass";
+@source "../components/glass";

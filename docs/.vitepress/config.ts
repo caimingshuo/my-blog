@@ -1,4 +1,28 @@
+import { fileURLToPath, URL } from 'node:url'
+import tailwindcss from '@tailwindcss/vite'
+import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitepress'
+
+/**
+ * The default theme's styles go into a cascade layer of their own, the lowest of all.
+ * They are a reset as much as a theme (`button { padding: 0 }`, `p { margin: 0 }`), and
+ * styles outside the layers always win over styles inside one: left as they are, nothing
+ * layered could style a button on this site. In the layer they still lay out every page,
+ * while custom.css (outside the layers) and the glass islands' Tailwind utilities (in the
+ * layers above) each win where they say something.
+ */
+function vitepressStylesInALayer(): Plugin {
+  const theme = /\/node_modules\/vitepress\/dist\/client\/theme-default\/styles\/.*\.css$/
+  return {
+    name: 'blog:vitepress-in-a-layer',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!theme.test(id)) return null
+      return { code: `@layer vitepress, theme, base, components, utilities;\n@layer vitepress {\n${code}\n}\n`, map: null }
+    }
+  }
+}
 
 export default defineConfig({
   title: "Mingshuo's Blog",
@@ -43,5 +67,13 @@ export default defineConfig({
   
   lastUpdated: true,
   
-  cleanUrls: true
+  cleanUrls: true,
+
+  // The liquid glass kit is React styled with Tailwind, and imports through "@".
+  vite: {
+    plugins: [vitepressStylesInALayer(), react(), tailwindcss()],
+    resolve: {
+      alias: { '@': fileURLToPath(new URL('./theme', import.meta.url)) }
+    }
+  }
 })
