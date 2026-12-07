@@ -10,8 +10,9 @@
 //
 //   <Suspense><ReactIsland :load="load" name="GlassNav" /></Suspense>   // load = () => import('./glass/nav')
 //
-// The component manages its own state (the route, see bridge.ts): nothing is passed on
-// that the server would not know.
+// The component manages its own state (the route, see bridge.ts). What is passed on to it
+// (`passed`) is what the server knows as well, so that the HTML of the build is right for its
+// own page.
 import { defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { ComponentType } from 'react'
 import type { Root } from 'react-dom/client'
@@ -48,6 +49,8 @@ export default defineComponent({
     load: { type: Function as unknown as () => Promise<Island>, required: true },
     /** The component to mount, as the module exports it. */
     name: { type: String, required: true },
+    /** What is passed on to the component as its props, on the server and in the browser. */
+    passed: { type: Object, default: undefined },
   },
   async setup(props) {
     const el = ref<HTMLElement>()
@@ -55,7 +58,7 @@ export default defineComponent({
     let html = ''
     if (import.meta.env.SSR) {
       const [{ createElement }, { renderToString }, module] = await Promise.all([import('react'), import('react-dom/server'), props.load()])
-      html = renderToString(createElement(module[props.name]))
+      html = renderToString(createElement(module[props.name], props.passed))
     }
     onMounted(async () => {
       keepStylesheet(el.value!)
@@ -68,7 +71,7 @@ export default defineComponent({
       // was on its way, and the island then differs from the HTML of the build (the active
       // link, the cards). It is drawn again from the page as it is now, not checked against it.
       root = createRoot(el.value!)
-      root.render(createElement(module[props.name]))
+      root.render(createElement(module[props.name], props.passed))
     })
     onBeforeUnmount(() => root?.unmount())
     // The server writes the island's HTML inside the div. The client is given no value to

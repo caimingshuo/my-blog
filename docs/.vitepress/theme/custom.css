@@ -106,6 +106,20 @@ body {
   visibility: visible;
 }
 
+/* The light that rolls along the bar's lens as it travels (components/glass/nav.tsx). A plain
+   element: the glass would not see a pseudo-element or a filter of its own. */
+.nav-glint {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 44px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.6), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* The glass controls stand over the bead: moved onto one, the bead goes under it and the
    control answers the pointer itself (it swells). The bar is fixed and above already. */
 .home-actions > [data-glass-host],

@@ -35,15 +35,27 @@ export const bridge = {
   },
 }
 
+/** A path of this site without its base ("/my-blog/about" at the base "/my-blog/" is "/about"). */
+export function withoutBase(path: string, base: string): string {
+  const bare = base.replace(/^\//, '').replace(/\/$/, '')
+  return bare ? path.replace(new RegExp(`^/?${bare.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=/|$)`), '') : path
+}
+
 /** A page as the islands name it: no base, no ".html", no trailing slash. "/" is the home page. */
 export function pageOf(path: string): string {
   const bare = path.replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.html$/, '').replace(/(^|\/)index$/, '$1').replace(/\/+$/, '')
   return bare ? `/${bare}` : '/'
 }
 
-/** The page the visitor is on (pageOf), as it is now: an island that reads it follows the route. */
-export function usePath(): string {
-  return useSyncExternalStore(bridge.subscribe, () => state.path, () => state.path)
+/**
+ * The page the visitor is on (pageOf), as it is now: an island that reads it follows the route.
+ *
+ * While the HTML is built the store is not to be trusted: the pages are built several at a
+ * time, in one process, and it holds whichever of them was rendered last. An island that is
+ * given its own page there (`built`) shows that.
+ */
+export function usePath(built?: string): string {
+  return useSyncExternalStore(bridge.subscribe, () => state.path, built === undefined ? () => state.path : () => built)
 }
 
 /** The headings of the page the visitor is on: none where the page has no sections. */

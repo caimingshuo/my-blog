@@ -6,7 +6,7 @@
 import DefaultTheme from 'vitepress/theme'
 import { useData, useRoute, useRouter } from 'vitepress'
 import { watch } from 'vue'
-import { bridge, pageOf, type Heading } from './glass/bridge'
+import { bridge, pageOf, withoutBase, type Heading } from './glass/bridge'
 import GlassNav from './GlassNav.vue'
 import GlassBackTop from './GlassBackTop.vue'
 
@@ -15,14 +15,9 @@ const route = useRoute()
 const router = useRouter()
 const { site, page } = useData()
 
-const withoutBase = (path: string) => {
-  const base = site.value.base.replace(/^\//, '').replace(/\/$/, '')
-  return base ? path.replace(new RegExp(`^/?${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=/|$)`), '') : path
-}
-
 watch(
   // Both are watched: a page and its headings come together, whichever is set first.
-  () => [pageOf(withoutBase(route.path)), page.value.headers] as const,
+  () => [pageOf(withoutBase(route.path, site.value.base)), page.value.headers] as const,
   ([path, headers]) =>
     bridge.set(
       path,
