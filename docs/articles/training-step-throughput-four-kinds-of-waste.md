@@ -14,25 +14,45 @@
 - 有多少通信是暴露的。all-gather 和 reduce-scatter 如果被计算盖住了，不占步时；没盖住的那部分才占。
 - 加速卡有多少时间在空等。kernel 之间的间隙、等数据、等最慢的卡，都算。
 
-有了这三个数，再谈利用率。MFU 是模型的理论 FLOPs 除以步时和峰值算力的积。开了全量重计算，硬件实际多算一次前向，实际执行的 FLOPs 和理论值的比是 8 比 6，由此算出的叫 HFU。两个口径的推导在 [多模态联合训练那篇](./multimodal-training-infra-mask-scatter-fa3.md)里。这里只提醒一句，步时里如果有 VAE 编码这样的非模型时间，直接拿步时算出的利用率是被低估的，要先扣掉再比。拿示意的数算一下。步时 4.0 秒算出 21%，其中 0.3 秒是 VAE 编码，扣掉后是 22.7%；再乘 4/3 是 HFU，30.3%。HFU 好看，但多出来的那四分之一来自重计算，不算效率。
+有了这三个数，再谈利用率。MFU 是模型的理论 FLOPs 除以步时和峰值算力的积。开了全量重计算，硬件实际多算一次前向，实际执行的 FLOPs 和理论值的比是 8 比 6，由此算出的叫 HFU。两个口径的推导在 [多模态联合训练那篇](./multimodal-training-infra-mask-scatter-fa3.md)里。这里只提醒一句，步时里如果有 VAE 编码这样的非模型时间，直接拿步时算出的利用率是被低估的，要先扣掉再比。拿示意的数算一下。步时 4.0 秒算出 21%，其中 0.3 秒是 VAE 编码，扣掉后是 22.7%；再乘 $4/3$ 是 HFU，30.3%。
+
+$$
+\begin{aligned}
+\text{MFU} &= \frac{\text{模型的理论 FLOPs}}{\text{步时} \times \text{峰值算力}} = \underbrace{21\%}_{\text{步时 } 4.0\ \text{秒}} \\[8pt]
+\text{扣掉 VAE 编码}\quad &21\% \times \frac{4.0}{4.0 - 0.3} \approx 22.7\% \\[8pt]
+\text{HFU} &= \text{MFU} \times \frac{8}{6} \approx 22.7\% \times \frac{4}{3} \approx 30.3\%
+\end{aligned}
+$$
+
+HFU 好看，但多出来的那四分之一来自重计算，不算效率。
 
 ## 算子把时间花在搬数据上
 
 Transformer 里有一批算子的计算量很小，读写量很大。RMSNorm、SwiGLU 的激活部分、softmax 都属于这一类。判断方法是看算术强度。
 
-```txt
-算术强度 = FLOPs / 读写的字节数
-```
+$$
+\text{算术强度} = \frac{\overbrace{\text{FLOPs}}^{\text{算子的计算量}}}{\underbrace{\text{读写的字节数}}_{\text{从显存读和写的总量}}}
+$$
 
 现代加速卡的峰值算力和显存带宽之比在 150 到 300 FLOPs/byte 之间（bf16）。一个算子的算术强度比这个数低得多，它就跑在访存受限的区域，算力再强也没用，唯一的办法是少读写。
 
-以一次 RMSNorm 为例。输入是 `[L, D]` 的 bf16 张量，L = 16384，D = 4096，一份是 134 MB。拆开写的 eager 实现是几个独立的 kernel，算均值、算方差、归一化、乘缩放系数。每个 kernel 都要把整个张量从显存读一遍，再把结果写回去，前后约五趟，0.65 GB。融合成一个 kernel 之后，读一遍、写一遍，加上很小的权重，0.27 GB。在 3 TB/s 的显存带宽下，单次从 0.22 毫秒降到 0.09 毫秒。
+以一次 RMSNorm 为例。输入是 `[L, D]` 的 bf16 张量，$L = 16384$，$D = 4096$，一份是 134 MB。拆开写的 eager 实现是几个独立的 kernel，算均值、算方差、归一化、乘缩放系数。每个 kernel 都要把整个张量从显存读一遍，再把结果写回去，前后约五趟，0.65 GB。融合成一个 kernel 之后，读一遍、写一遍，加上很小的权重，0.27 GB。在 3 TB/s 的显存带宽下，单次从 0.22 毫秒降到 0.09 毫秒。
+
+$$
+\begin{aligned}
+\text{一份 bf16 张量}\quad &16384 \times 4096 \times 2\ \text{字节} = 134\ \text{MB} \\[6pt]
+\text{eager}\quad &134\ \text{MB} \times \underbrace{4.85}_{\text{约五趟}} \approx 0.65\ \text{GB} \\[8pt]
+\text{融合后}\quad &2 \times 134\ \text{MB} + \text{很小的权重} \approx 0.27\ \text{GB} \\[10pt]
+\text{耗时}\quad &0.65\ \text{GB} \,/\, 3\ \text{TB/s} \approx 0.22\ \text{毫秒} \\[4pt]
+\text{融合后耗时}\quad &0.27\ \text{GB} \,/\, 3\ \text{TB/s} \approx 0.09\ \text{毫秒}
+\end{aligned}
+$$
 
 ![融合前后的显存读写](/diagrams/fused-kernel-hbm-traffic.svg)
 
 单次看着不多。但一层 Transformer 有两个 norm，前向一次、反向两三次，几十层下来一步就是几百次调用，省下的是几十毫秒。SwiGLU 同理。eager 实现先把 `silu(gate)` 的结果写回显存，再读出来和 `up` 相乘，中间张量 `[L, D_ff]` 多写一次、多读一次；融合之后一个 kernel 读完直接算。
 
-这一类里收益最大的是分类头的交叉熵。词表十五万，L = 16384 时 logits 是 `[16384, 152064]`，bf16 就有约 5 GB；eager 实现还要为 softmax 保留 fp32 的中间量，前向反向加起来峰值在 20 GB 以上。它逼着你把微批次调小，或者开更多重计算。Liger 的 Fused Linear Cross-Entropy 沿序列方向分块，每块算完 logits 立刻算 loss 和梯度，整张 logits 从不落地。分块数是一个要调的参数。块小，并行度高，但 kernel 启动的次数多；块大，显存峰值高。它换来的往往是把微批次开回去、把重计算关掉一部分，kernel 本身省下的这几毫秒还在其次。
+这一类里收益最大的是分类头的交叉熵。词表十五万，$L = 16384$ 时 logits 是 `[16384, 152064]`，bf16 就有约 5 GB；eager 实现还要为 softmax 保留 fp32 的中间量，前向反向加起来峰值在 20 GB 以上。它逼着你把微批次调小，或者开更多重计算。Liger 的 Fused Linear Cross-Entropy 沿序列方向分块，每块算完 logits 立刻算 loss 和梯度，整张 logits 从不落地。分块数是一个要调的参数。块小，并行度高，但 kernel 启动的次数多；块大，显存峰值高。它换来的往往是把微批次开回去、把重计算关掉一部分，kernel 本身省下的这几毫秒还在其次。
 
 ## 算子本身不够快
 
@@ -58,29 +78,42 @@ FSDP 的工作方式和它的通信账在 [并行那篇](./fsdp-ep-cp-memory-and
 
 数据并行下，所有卡各算一步的一部分，这一步的时长等于最慢的那张卡。各卡的活不一样多，快的卡做完就在等。
 
-动态打包是为了让各卡的 token 数一样，把长短不一的样本装进定长的序列。但 token 数一样，计算量未必一样。旧的做法按 token 数计费，决定一条序列装多少样本。问题在于注意力的代价不是线性的。设一段因果前缀有 P 个 token，第 i 个 token 能看到 i 个，一共 P²/2 对；设待生成的图像 token 有 D 个，每个都要看到全部的 P + D 个，一共 D·(P + D) 对。按这个重拟合代价函数。
+动态打包是为了让各卡的 token 数一样，把长短不一的样本装进定长的序列。但 token 数一样，计算量未必一样。旧的做法按 token 数计费，决定一条序列装多少样本。问题在于注意力的代价不是线性的。设一段因果前缀有 $P$ 个 token，第 $i$ 个 token 能看到 $i$ 个，一共 $P^2/2$ 对；设待生成的图像 token 有 $D$ 个，每个都要看到全部的 $P + D$ 个，一共 $D \cdot (P + D)$ 对。按这个重拟合代价函数。
 
-```txt
-cost = a · Σ P² / 2  +  b · Σ D · (P + D)
-```
+$$
+\begin{aligned}
+\text{因果前缀}\quad &\sum_{i=1}^{P} i = \frac{P(P+1)}{2} \approx \frac{P^{2}}{2} \\[2pt]
+&\quad \text{第 } i \text{ 个 token 能看到 } i \text{ 个} \\[8pt]
+\text{图像 token}\quad &D \cdot (P + D) \\[2pt]
+&\quad \text{每个都要看到全部的 } P + D \text{ 个} \\[8pt]
+\text{cost} &= a \cdot \sum \frac{P^{2}}{2} + b \cdot \sum D \cdot (P + D)
+\end{aligned}
+$$
 
-系数 a、b 在训练里拟合出来。之后各条序列按注意力真正要算的可见 token 对计费，装出来的实际计算量更接近，各卡步时的方差随之下降。这一项不改动任何 kernel，改的是装包的规则。多机训练里，等最慢的卡的时间往往是步时里不小的一块，所以它值得做。
+系数 $a$、$b$ 在训练里拟合出来。之后各条序列按注意力真正要算的可见 token 对计费，装出来的实际计算量更接近，各卡步时的方差随之下降。这一项不改动任何 kernel，改的是装包的规则。多机训练里，等最慢的卡的时间往往是步时里不小的一块，所以它值得做。
 
 ## 再量一次，瓶颈换了
 
 第一轮优化之后再量一次，注意力不再是排在第一的项，MoE 的 grouped GEMM 成了最大的那块。每层有几十个专家，每个专家做一组 GEMM，而每个专家分到的 token 数由路由决定，又小又不均匀。
 
-把专家的 GEMM 按形状分成两类，可以看出问题在哪。设某个专家分到 `M_e` 个 token。
+把专家的 GEMM 按形状分成两类，可以看出问题在哪。设某个专家分到 $M_e$ 个 token。
 
-```txt
-前向      Y  = X · W      [M_e × K] · [K × N]   →  M_e × N
-反向      dX = dY · Wᵀ    [M_e × N] · [N × K]   →  M_e × K
-反向      dW = Xᵀ · dY    [K × M_e] · [M_e × N] →  K × N
-```
+$$
+\begin{aligned}
+\text{前向}\quad &Y = X \cdot W \\[-2pt]
+&[M_e \times K] \cdot [K \times N] \ \longrightarrow\ M_e \times N \\[8pt]
+\text{反向}\quad &dX = dY \cdot W^{\mathsf{T}} \\[-2pt]
+&[M_e \times N] \cdot [N \times K] \ \longrightarrow\ M_e \times K \\[8pt]
+\text{反向}\quad &dW = X^{\mathsf{T}} \cdot dY \\[-2pt]
+&[K \times M_e] \cdot [M_e \times N] \ \longrightarrow\ K \times N
+\end{aligned}
+$$
+
+其中 $X$ 是分到这个专家的 token，形状是 $[M_e \times K]$，$W$ 是专家的权重，形状是 $[K \times N]$。$Y$ 是前向的输出，$dX$、$dY$、$dW$ 是反向的梯度。
 
 ![专家 GEMM 的三种形状](/diagrams/moe-gemm-shapes.svg)
 
-前两种 GEMM 的输出行数是 `M_e`，每个专家都不一样，而且很小。加速卡按 tile（比如 128 × 128）划分输出，`M_e` 是 150 时，最后一个 tile 只填了一小半；`M_e` 是 30 时，一个 tile 只填了不到四分之一。第三种 GEMM 是权重的梯度，输出是 K × N，对所有专家都一样，只有归约维 `M_e` 在变，每个 tile 都是满的。profile 上的数字和这个分析对得上，权重梯度那一组单个算子的 MFU 在 50% 以上，激活侧的两组低得多。
+前两种 GEMM 的输出行数是 $M_e$，每个专家都不一样，而且很小。加速卡按 tile（比如 $128 \times 128$）划分输出，$M_e$ 是 150 时，最后一个 tile 只填了一小半；$M_e$ 是 30 时，一个 tile 只填了不到四分之一。第三种 GEMM 是权重的梯度，输出是 $K \times N$，对所有专家都一样，只有归约维 $M_e$ 在变，每个 tile 都是满的。profile 上的数字和这个分析对得上，权重梯度那一组单个算子的 MFU 在 50% 以上，激活侧的两组低得多。
 
 对策是换融合的 MoE 后端，把几十个小 GEMM 合并成 grouped GEMM，并按形状自动调优 tile。试过的几个后端，收益从 2% 到 20% 不等，有一个还省显存，把可开的序列长度提到了 64k。
 
@@ -88,9 +121,12 @@ cost = a · Σ P² / 2  +  b · Σ D · (P + D)
 
 十项优化，单项的收益大多在 1% 到 8% 之间，合起来有 30%。收益是叠乘的。
 
-```txt
-(1 - 0.03) × (1 - 0.05) × … × (1 - 0.02) ≈ 0.70
-```
+$$
+\begin{aligned}
+&\underbrace{(1 - 0.03) \times (1 - 0.05) \times \cdots \times (1 - 0.02)}_{\text{剩下的时间逐项相乘}} \approx 0.70 \\[8pt]
+&1 - 0.70 = 0.30 \qquad \text{合起来有 } 30\%
+\end{aligned}
+$$
 
 这也决定了顺序，先做大的。每做完一项，剩下的时间变少，下一项的相对收益按新的基数算。另外，单项在离线测试里的收益，加到真实训练里常常要打折，因为它原来可能被别的瓶颈盖住。所以每做几项就回到端到端的步时上看一眼，单项的数字不能直接相加。
 

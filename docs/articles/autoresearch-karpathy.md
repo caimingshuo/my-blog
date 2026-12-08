@@ -91,7 +91,7 @@ uv run train.py
 4. **减少 `EVAL_TOKENS`**，减少验证数据量
 5. **减小模型深度**，`DEPTH` 默认 8，可以降到 4
 6. **用简单的 `WINDOW_PATTERN`**，用 "L"，不用 "SSSL"
-7. **大幅降低 `TOTAL_BATCH_SIZE`**，保持 2 的幂次，如降到 2^14 (~16K)
+7. **大幅降低 `TOTAL_BATCH_SIZE`**，保持 2 的幂次，如降到 $2^{14}$（约 16K）
 
 ## 局限
 

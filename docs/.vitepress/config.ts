@@ -23,7 +23,7 @@ const tex = (source: string, displayMode: boolean) => katex.renderToString(sourc
  * rendered, a formula is a tree of spans with the same thing in it twice (for MathML, and to be
  * seen), and the index would grow several times over. */
 function formulasAsSource(src: string): string {
-  return src.replace(/^\$\$\n([\s\S]*?)\n\$\$/gm, '\n```tex\n$1\n```\n').replace(/\$([^$\n]+?)\$/g, (_, formula: string) => `\`${formula}\``)
+  return src.replace(/^[ \t]*\$\$[ \t]*\n([\s\S]*?)\n[ \t]*\$\$[ \t]*$/gm, '\n```tex\n$1\n```\n').replace(/\$([^$\n]+?)\$/g, (_, formula: string) => `\`${formula}\``)
 }
 
 /** Whether a page has a formula in what it says (a piece of code may hold a dollar sign). */
