@@ -30,8 +30,14 @@ const idOf = (link: string) => {
  * page is read, and to the link under the pointer, as the bar's does (nav.tsx). At rest it is
  * a flat translucent pill on its link. When its place changes it comes off the link as clear
  * glass, taller than it was, and travels as one body: its leading edge runs ahead and its
- * trailing edge follows, so that it stretches along the way, the glass bends and magnifies the
- * titles it passes, and a light rolls along its left edge. Come to rest, it lies back down.
+ * trailing edge follows, so that it stretches along the way, and a light rolls along its
+ * left edge. Come to rest, it lies back down.
+ *
+ * The titles are left out of what it bends (`data-glass-skip` on them). The glass paints what
+ * lies under it from the page, text included, and draws that picture again through its rim;
+ * with the titles in it, the one it rested on was drawn twice, the second a little enlarged.
+ * (The bar's links are the kit's own buttons, which it leaves out by itself.) What is left for
+ * it to bend is the light behind the card.
  * It draws only while it moves. With reduced motion it changes its place without the travel.
  * Until it is first placed, and without WebGL2 or JavaScript, the link carries the highlight
  * itself (`bg-white/12`, which the list's `data-lens` turns off).
@@ -240,7 +246,7 @@ export function GlassOutline({ outline: built }: { outline?: Heading[] }) {
         <span className="outline-lights-in" />
       </span>
       <GlassCard className="outline-card relative rounded-2xl px-5 py-4" tint={0.42} blur={8}>
-        <p className="outline-title">On this page</p>
+        <p className="outline-title" data-glass-skip="">On this page</p>
         {/* `isolate`: the lens lies behind the links and over the card's glass. */}
         <nav aria-label="Outline" className="relative isolate -mx-2">
           <OutlineLens active={active} />
@@ -253,6 +259,7 @@ export function GlassOutline({ outline: built }: { outline?: Heading[] }) {
                 key={heading.link}
                 href={heading.link}
                 data-outline-lens=""
+                data-glass-skip=""
                 aria-current={current ? 'location' : undefined}
                 className={`outline-link relative block rounded-lg px-2 ${current ? 'bg-white/12 text-white [[data-lens]_&]:bg-transparent' : ''}`}
               >
