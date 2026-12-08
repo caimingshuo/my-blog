@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { withBase } from 'vitepress'
 import { getGlassEngine, stepSpring, type Spring } from '@/components/liquid-glass/engine'
 import { GlassLayer, type GlassOptics } from '@/components/liquid-glass/glass-layer'
 import { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator } from '@/components/liquid-glass/glass-button-group'
 import {
   GlassMenu,
+  GlassMenuCheckboxItem,
   GlassMenuContent,
   GlassMenuGroup,
   GlassMenuItem,
@@ -12,7 +13,7 @@ import {
   GlassMenuSeparator,
   GlassMenuTrigger,
 } from '@/components/liquid-glass/glass-menu'
-import { mountBead } from './bead'
+import { followBead, setBead } from './bead'
 import { bridge, pageOf, useOutline, usePath } from './bridge'
 import { Icon } from './Icon'
 import { searchState, useSearchKeys } from './searchState'
@@ -197,19 +198,20 @@ function NavLens({ path }: { path: string }) {
 }
 
 /**
- * The site's bar, on every page: one body of glass with the site's name, its three pages
- * and the search. The links are links (VitePress follows them as it does any other).
- * Under 640 px the pages are a menu, and it is the bar's own glass that grows into it;
- * the sections of an article are in that menu too (where VitePress's own second bar
- * would have had them on a screen that narrow).
+ * The site's bar, on every page: one body of glass with the site's name, its three pages,
+ * the search and a menu. The links are links (VitePress follows them as it does any other).
+ * The menu is the bar's own glass grown into what it holds: the pages (under 640 px, where
+ * the bar has no room for them), the sections of an article (where VitePress's own second
+ * bar would have had them on a screen that narrow) and the bead's switch.
  */
 export function GlassNav({ path: built }: { path?: string }) {
   // Built with its page (`built`): shown there; in the browser the route is followed.
   const path = usePath(built)
   const outline = useOutline()
   useSearchKeys()
+  const [bead, setBeadState] = useState(true)
   // The bead follows the pointer on every page, so it is put on the page by the bar, which is on every page.
-  useEffect(() => mountBead(), [])
+  useEffect(() => followBead(setBeadState), [])
   return (
     <nav aria-label="Site" className="flex w-full justify-center">
       <GlassMenu>
@@ -248,7 +250,7 @@ export function GlassNav({ path: built }: { path?: string }) {
             <Icon name="search" />
           </GlassButtonGroupItem>
           <GlassMenuTrigger asChild>
-            <GlassButtonGroupItem aria-label="Menu" className="sm:hidden">
+            <GlassButtonGroupItem aria-label="Menu">
               <Icon name="menu" />
             </GlassButtonGroupItem>
           </GlassMenuTrigger>
@@ -278,6 +280,9 @@ export function GlassNav({ path: built }: { path?: string }) {
               </GlassMenuGroup>
             </>
           )}
+          <GlassMenuSeparator />
+          {/* The bead's switch (bead.tsx); what is chosen is remembered. */}
+          <GlassMenuCheckboxItem checked={bead} onCheckedChange={setBead}>Cursor bubble</GlassMenuCheckboxItem>
         </GlassMenuContent>
       </GlassMenu>
     </nav>

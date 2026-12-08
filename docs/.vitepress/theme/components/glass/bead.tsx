@@ -4,7 +4,8 @@ import { getGlassEngine, stepSpring, type Spring } from '@/components/liquid-gla
 import { GlassLayer, type GlassOptics } from '@/components/liquid-glass/glass-layer'
 
 /**
- * A bead of liquid glass that follows the pointer, on every page.
+ * A bead of liquid glass that follows the pointer, on every page, unless the visitor turns it
+ * off: the switch is an item of the bar's menu (nav.tsx), and what was chosen is remembered.
  *
  * The kit has glass that swells, stretches and slides under the pointer, but none that
  * travels with it; its layer (GlassLayer) is exported, so the bead is a host of our own
@@ -193,5 +194,56 @@ export function mountBead(): () => void {
     root?.unmount()
     root = null
     host.remove()
+  }
+}
+
+/** Whether the bead is there for a visitor who has not said. */
+export const BEAD_BY_DEFAULT = true
+/** What was chosen is kept under this name in the browser's storage. */
+const KEY = 'blog.bead'
+
+function asked(): boolean | null {
+  try {
+    const saved = localStorage.getItem(KEY)
+    return saved === 'off' ? false : saved === 'on' ? true : null
+  } catch {
+    // The storage may be refused: nothing was said, then.
+    return null
+  }
+}
+
+let off: (() => void) | null = null
+const listening = new Set<(on: boolean) => void>()
+
+/** Whether the bead is on now. */
+export function beadOn(): boolean {
+  return asked() ?? BEAD_BY_DEFAULT
+}
+
+/** Turns the bead on or off, now and on the pages that follow. */
+export function setBead(on: boolean) {
+  try {
+    localStorage.setItem(KEY, on ? 'on' : 'off')
+  } catch {
+    // Not remembered: it holds for this page.
+  }
+  if (on) off ??= mountBead()
+  else {
+    off?.()
+    off = null
+  }
+  for (const tell of listening) tell(on)
+}
+
+/**
+ * Tells `tell` whether the bead is on, now and each time it is turned, and puts the bead on the
+ * page if it is. The bar calls this (it is on every page). What it returns stops the telling.
+ */
+export function followBead(tell: (on: boolean) => void): () => void {
+  listening.add(tell)
+  tell(beadOn())
+  if (beadOn()) off ??= mountBead()
+  return () => {
+    listening.delete(tell)
   }
 }
