@@ -1,11 +1,56 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import katex from 'katex'
+import math from 'markdown-it-math/no-default-renderer'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitepress'
+import type { LocalSearchOptions } from 'vitepress'
 
 /** Where the site is served from (GitHub Pages, a project site). */
 const base = '/my-blog/'
+
+/**
+ * Formulas are LaTeX, between `$…$` and `$$…$$`, rendered by KaTeX while the site is built:
+ * the browser is sent the result, and no KaTeX. A formula that does not parse stops the
+ * build, so that a broken one is not published.
+ */
+const tex = (source: string, displayMode: boolean) => katex.renderToString(source, { displayMode, throwOnError: true })
+
+/** A page's formulas as they were written, each in code. The search index keeps a page's HTML;
+ * rendered, a formula is a tree of spans with the same thing in it twice (for MathML, and to be
+ * seen), and the index would grow several times over. */
+function formulasAsSource(src: string): string {
+  return src.replace(/^\$\$\n([\s\S]*?)\n\$\$/gm, '\n```tex\n$1\n```\n').replace(/\$([^$\n]+?)\$/g, (_, formula: string) => `\`${formula}\``)
+}
+
+/** Whether a page has a formula in what it says (a piece of code may hold a dollar sign). */
+function hasFormulas(file: string): boolean {
+  let source: string
+  try {
+    source = readFileSync(file, 'utf-8')
+  } catch {
+    // No such page file (the 404 page is made from nothing): no formula either.
+    return false
+  }
+  const prose = source.replace(/^```[\s\S]*?^```/gm, '').replace(/`[^`\n]+`/g, '')
+  return /\$\$|\$[^$\n]+\$/.test(prose)
+}
+
+type Search = LocalSearchOptions & {
+  /** What VitePress's own local search calls for the HTML of a page (1.6). */
+  _render: (src: string, env: { frontmatter?: { search?: boolean } }, md: { render: (src: string, env: unknown) => string }) => string
+}
+
+const search: Search = {
+  disableQueryPersistence: true,
+  _render: (src, env, md) => (env.frontmatter?.search === false ? '' : md.render(formulasAsSource(src), env))
+}
+
+/** This file's folder (the config is loaded as an ES module: there is no `__dirname`). */
+const here = path.dirname(fileURLToPath(import.meta.url))
 
 /**
  * The default theme's styles go into a cascade layer of their own, the lowest of all.
@@ -52,8 +97,8 @@ export default defineConfig({
       options: {
         // VitePress makes the full-text index the glass search reads (components/glass/search.tsx).
         // Its own box is not used: this keeps it from keeping what was typed, and so from opening
-        // again by itself on the next page.
-        disableQueryPersistence: true
+        // again by itself on the next page. A formula goes into the index as it was written.
+        ...search
       }
     }
   },
@@ -80,7 +125,25 @@ export default defineConfig({
     // The sections of each page (its headings), for "On this page" beside an article and for the
     // bar's menu on a narrow screen. Without this they are left out of the page's data: the site
     // has no sidebar, and that is the only thing VitePress keeps them for by itself.
-    headers: true
+    headers: true,
+    config(md) {
+      md.use(math, {
+        inlineDelimiters: '$',
+        // As in TeX, no space just inside the dollars of an inline formula: a price in prose
+        // ("$5") is then never taken for one.
+        inlineRenderer: (source) => tex(source, false),
+        blockRenderer: (source) => tex(source, true)
+      })
+    }
+  },
+
+  transformHead({ pageData }) {
+    // KaTeX's stylesheet, with its fonts, is in public/katex (copied from the package): it is
+    // linked on the pages that have a formula, and on no other.
+    const file = path.join(here, '..', pageData.relativePath)
+    if (pageData.relativePath.endsWith('.md') && hasFormulas(file)) {
+      return [['link', { rel: 'stylesheet', href: `${base}katex/katex.min.css` }]]
+    }
   },
   
   lastUpdated: true,

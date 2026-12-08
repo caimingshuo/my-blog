@@ -177,6 +177,39 @@ html.search-open {
   line-height: 1.8;
 }
 
+/* Formulas are LaTeX, rendered by KaTeX while the site is built. Its stylesheet, with its fonts,
+   is linked on the pages that have one (config.ts). A formula on its own is centred, and one
+   wider than the column scrolls inside its own line, so that it never widens the page. */
+.VPDoc .katex-display {
+  margin: 20px 0;
+  padding: 4px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* A formula is set larger than the text around it: one on its own clearly so, one inside a
+   sentence a little (KaTeX's own size is 1.21em, which about matches the text). A formula on
+   its own that is wider than the column is made smaller until it fits (GlassLayout.vue), down
+   to 0.7 of this size; wider than that it scrolls inside its own line. */
+.VPDoc {
+  --formula-size: 1.4em;
+}
+
+.VPDoc .katex {
+  font-size: 1.12em;
+}
+
+.VPDoc .katex-display > .katex {
+  font-size: var(--formula-size);
+}
+
+@media (max-width: 640px) {
+  .VPDoc {
+    --formula-size: 1.25em;
+  }
+}
+
 .VPDoc a {
   color: #a78bfa;
   text-decoration: none;
