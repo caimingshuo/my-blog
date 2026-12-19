@@ -1,3 +1,12 @@
+/* Use the active glass palette throughout the document, including code,
+   tables and the outline. Silk is the default when no look is selected. */
+.Layout .VPDoc {
+  --read-ink: var(--paper, #faf8ff);
+  --read-accent: var(--link, #cbb2ff);
+  --read-faint: color-mix(in srgb, var(--read-ink) 74%, transparent);
+  --read-surface: color-mix(in srgb, var(--canvas, #101014) 93%, var(--read-accent));
+  --read-hairline: color-mix(in srgb, var(--read-accent) 18%, transparent);
+}
 /* These controls only mount before an article. Scope all prose changes to the
    adjacent VitePress main so the rest of the site keeps its own typography. */
 .reading-tools {
@@ -5,7 +14,7 @@
   align-items: center;
   gap: 14px;
   margin: 0 0 24px;
-  color: #bbb7c8;
+  color: var(--read-faint);
   font: 500 13px/1.4 'DM Sans', 'PingFang SC', system-ui, sans-serif;
 }
 .VPDoc .reading-tools a {
@@ -13,7 +22,7 @@
   gap: 7px;
   align-items: center;
   min-height: 38px;
-  color: #dfd2ff;
+  color: var(--read-accent);
 }
 .reading-tools > span {
   display: flex;
@@ -38,7 +47,7 @@
   min-width: 42px;
   height: 36px;
   font: inherit;
-  color: #f5f2ff;
+  color: var(--read-ink);
   border-radius: 20px;
 }
 .reading-tools button:disabled {
@@ -47,10 +56,20 @@
 }
 .reading-tools button:enabled:hover { background-color: #ffffff14; }
 .reading-size button:last-child { order: 1; font-size: 16px; }
+/* Text passing beneath the floating bar fades out just before it meets the links. */
+.reading-tools::before {
+  content: '';
+  pointer-events: none;
+  position: fixed;
+  z-index: 8;
+  inset: 0 0 auto;
+  height: 80px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--canvas, #0a0a0a) 90%, transparent), transparent);
+}
 .reading-progress {
   position: fixed;
   inset: 0 0 auto;
-  height: 3px;
+  height: 2px;
   z-index: 31;
   transform-origin: left;
   transform: scaleX(0);
@@ -62,44 +81,65 @@
   color: #e3e2e9;
   overflow-wrap: anywhere;
   line-break: strict;
-  --vp-c-divider: #ffffff26;
+  --vp-c-divider: var(--read-hairline);
+  --vp-code-block-bg: color-mix(in srgb, var(--read-surface) 78%, black);
+  --vp-code-block-color: var(--read-ink);
+  --vp-code-block-divider-color: var(--read-hairline);
+  --vp-code-line-number-color: var(--read-faint);
+  --vp-code-lang-color: var(--read-accent);
+  --vp-code-copy-code-bg: var(--read-surface);
+  --vp-code-copy-code-border-color: var(--read-hairline);
+  --vp-code-copy-code-hover-bg: var(--read-surface);
+  --vp-code-copy-code-hover-border-color: var(--read-accent);
+  --vp-code-copy-code-active-text: var(--read-ink);
+  --vp-code-font-size: .87em;
   --vp-code-color: #dfceff;
   --vp-code-bg: #c7aaff18;
 }
 .reading-tools + .main .vp-doc :is(h1,h2,h3,h4,strong) {
-  color: #faf8ff;
+  color: var(--read-ink);
   text-wrap: pretty;
 }
 .reading-tools + .main .vp-doc h1 {
   font-family: inherit;
   font-size: clamp(1.55rem, 4.8vw, 2.175rem);
-  line-height: 1.36;
+  line-height: 1.4;
   text-wrap: balance;
-  letter-spacing: -.025em;
+  letter-spacing: -.018em;
 }
 .reading-tools + .main .vp-doc h2 {
   font-family: 'Playfair Display', 'Songti SC', 'Noto Serif CJK SC', serif;
   font-size: clamp(1.3rem, 4vw, 1.62rem);
   line-height: 1.5;
-  padding-bottom: 14px;
-  border-image: linear-gradient(90deg, #c8acff 32px, #ffffff21 32px, #ffffff09) 1;
+  padding-bottom: 12px;
+  margin-block: 1.35em .8em;
+  font-weight: 600;
+  border-image: linear-gradient(90deg, var(--read-accent) 32px, #ffffff21 32px, #ffffff09) 1;
 }
-.reading-tools + .main .vp-doc p { line-height: inherit; margin: 1.1em 0; }
+.reading-tools + .main .vp-doc p { line-height: inherit; margin: 1.05em 0; text-wrap: pretty; }
 .reading-tools + .main .vp-doc h1 + p:has(> em:only-child) {
-  margin: 14px 0 30px;
-  font-size: .84rem;
-  color: #bbb7c8;
+  margin: 15px 0 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--read-hairline);
+  font-size: .85rem;
+  color: var(--read-faint);
   line-height: 1.5;
 }
 .reading-tools + .main .vp-doc h1 + p > em { font-style: normal; }
-.reading-tools + .main .vp-doc a { color: #c8afff; }
-.reading-tools + .main .vp-doc a:hover { color: #eadfff; }
-.reading-tools + .main .vp-doc li::marker { color: #b9a2ef; }
+.reading-tools + .main .vp-doc a { color: var(--read-accent); }
+.reading-tools + .main .vp-doc a:not(.header-anchor) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--read-accent) 44%, transparent);
+  text-underline-offset: .21em;
+}
+.reading-tools + .main .vp-doc a:hover { color: var(--read-ink); }
+.reading-tools + .main .vp-doc li::marker { color: var(--read-accent); }
 .reading-tools + .main .vp-doc blockquote {
   padding: .85em 1.1em;
-  border-left-color: #b89dff;
-  background-color: #cdbbff0c;
-  color: #d4d0e1;
+  border-left-color: var(--read-accent);
+  background-color: color-mix(in srgb, var(--read-accent) 5%, transparent);
+  color: color-mix(in srgb, var(--read-ink) 84%, transparent);
   border-radius: 0 12px 12px 0;
 }
 .reading-tools + .main .vp-doc blockquote > p {
@@ -107,32 +147,75 @@
   margin: 0;
 }
 .reading-tools + .main .vp-doc img {
-  margin: 30px auto;
+  margin: 28px auto 12px;
   border-radius: 12px;
 }
 .reading-tools + .main [data-expand] { cursor: zoom-in; }
 .reading-tools + .main .vp-doc :is(table, .katex-display) {
-  margin: 1.6em 0;
+  margin: 1.35em 0;
   scrollbar-width: thin;
-  scrollbar-color: #ab9acf60 transparent;
+  scrollbar-color: color-mix(in srgb, var(--read-accent) 36%, transparent) transparent;
   overscroll-behavior-inline: contain;
 }
+.reading-tools + .main .vp-doc [data-caption]::after {
+  display: block;
+  content: attr(data-caption);
+  color: var(--read-faint);
+  font-size: .82em;
+  line-height: 1.55;
+  text-align: center;
+  text-wrap: balance;
+}
+
 .reading-tools + .main .vp-doc table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--read-hairline);
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
   line-height: 1.6;
   overflow-wrap: normal;
 }
 .reading-tools + .main .vp-doc :is(th,td) {
   min-width: 6em;
-  font-size: .87em;
-  padding: .75em .9em;
+  font-size: .88em;
+  padding: .75em .8em;
+  border: 0;
+  border-bottom: 1px solid var(--read-hairline);
 }
-.reading-tools + .main .vp-doc th { background: #23202f; color: #eae1ff; }
+.reading-tools + .main .vp-doc th {
+  background: var(--read-surface);
+  color: var(--read-ink);
+  text-wrap: balance;
+  word-break: keep-all;
+  font-weight: 600;
+}
+.reading-tools + .main .vp-doc tbody tr:last-child td { border-bottom: 0; }
+.reading-tools + .main .vp-doc tr { background: color-mix(in srgb, var(--canvas, #101014) 72%, transparent); }
+/* A short computation reads as one value, even if the table must pan. */
+.reading-tools + .main .vp-doc td:not(:first-child) .katex {
+  max-width: none;
+  overflow: visible;
+}
+.reading-tools + .main .vp-doc td:not(:first-child) .katex-html { white-space: nowrap; }
+/* Keep row labels beside the values when a comparison table scrolls. */
+.reading-tools + .main .vp-doc table[tabindex]:has(th:first-child:empty) :is(th,td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  max-width: 28vw;
+  background: var(--read-surface);
+  box-shadow: 1px 0 var(--read-hairline);
+}
+
 .reading-tools + .main .vp-doc tr:nth-child(even) { background: #ffffff08; }
-.reading-tools + .main .vp-doc tr:hover { background: #ab9acf18; }
+.reading-tools + .main .vp-doc tr:hover { background: color-mix(in srgb, var(--read-accent) 10%, transparent); }
 .reading-tools + .main .vp-doc .katex-display {
   display: block;
-  padding: 12px 0;
-  color: #faf7ff;
+  padding: 10px 0;
+  color: var(--read-ink);
   overflow-wrap: normal;
 }
 .reading-tools + .main .vp-doc .katex-display > .katex {
@@ -148,6 +231,54 @@
   scrollbar-width: thin;
   overflow-wrap: normal;
   padding-block: .15em;
+}
+/* VitePress supplies two syntax palettes. This blog stays dark without
+   applying VitePress's global dark class. */
+.reading-tools + .main .vp-doc .vp-code span { color: var(--shiki-dark, inherit); }
+/* The GitHub Dark comment grey is too dim on the tinted surfaces. */
+.reading-tools + .main .vp-doc .vp-code span[style*="#6A737D" i] {
+  color: color-mix(in srgb, var(--read-ink) 68%, transparent);
+}
+.reading-tools + .main .vp-doc div[class*='language-'] {
+  margin: 1.35em 0;
+  border-radius: 12px;
+  border: 1px solid var(--read-hairline);
+  scrollbar-width: thin;
+}
+.reading-tools + .main .vp-doc div[class*='language-'] pre {
+  scrollbar-color: var(--read-hairline) transparent;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+}
+.reading-tools + .main .vp-doc div[class*='language-'] > .lang {
+  top: 4px;
+  right: 12px;
+  font: 500 11px/1.3 'DM Sans', system-ui, sans-serif;
+}
+.reading-tools + .main .vp-doc .line-numbers-wrapper { background: #ffffff04; }
+.reading-tools + .main .vp-doc :not(pre) > code {
+  padding: .14em .32em;
+  border-radius: 5px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.reading-tools + .main .vp-doc :is(h3,h4) {
+  line-height: 1.55;
+  letter-spacing: -.01em;
+}
+.reading-tools + .main .vp-doc li > p { margin: .45em 0; }
+.reading-tools + .main .vp-doc li + li { margin-top: .45em; }
+.reading-tools + .main .vp-doc li::marker { font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .reading-tools + .main .vp-doc div[class*='language-'] {
+    --vp-code-font-size: .8em;
+    margin-inline: -6px;
+  }
+  .reading-tools + .main .vp-doc div[class*='language-'] code { padding-inline: 14px; }
+  .reading-tools + .main .vp-doc :is(th,td) { padding: .7em .75em; }
+  .reading-tools + .main .vp-doc :is(th,td):not(:first-child) { min-width: 7.5em; }
+  .reading-tools + .main .vp-doc h2 { margin-top: 1.2em; }
+  .reading-tools + .main .vp-doc .katex-display { margin: 1.2em 0; }
 }
 /* On narrow screens the inline diagram stays at column width, the dialog
    supports an enlarged, pannable view without changing page zoom. */
@@ -193,7 +324,7 @@ html:has(.reading-viewer[open]) { overflow: hidden; }
   cursor: zoom-out;
 }
 :is(.reading-tools, .reading-tools + .main, .outline-card) :focus-visible:not([tabindex="-1"]) {
-  outline: 2px solid #c6adff;
+  outline: 2px solid var(--read-accent, #cbb2ff);
   outline-offset: 2px;
 }
 @media (max-width: 640px) {
@@ -202,15 +333,31 @@ html:has(.reading-viewer[open]) { overflow: hidden; }
     font-size: calc(1rem + var(--reading-step, 0) * .125rem);
     line-height: 1.87;
   }
-  .reading-tools + .main .vp-doc h1 + p:has(> em:only-child) { margin-bottom: 22px; }
-  .reading-tools + .main .vp-doc img { margin: 20px auto; border-radius: 8px; }
+  .reading-tools + .main .vp-doc h1 + p:has(> em:only-child) { margin-bottom: 22px; padding-bottom: 15px; }
+  .reading-tools + .main .vp-doc img { margin: 20px auto 8px; border-radius: 8px; }
   .reading-tools button { height: 40px; }
 }
 @media print {
   .reading-tools { display: none; }
-  .reading-tools + .main .vp-doc, .reading-tools + .main .vp-doc * { color: black !important; }
+  .reading-tools + .main .vp-doc, .reading-tools + .main .vp-doc * {
+    color: black !important;
+    background: white !important;
+  }
 }
 
+/* A hard clip at the left of the fixed glow used to run over the text. */
+.Layout .outline-lights { mask-image: linear-gradient(90deg, transparent, black 184px); }
+.Layout .outline-lights-in {
+  background:
+    radial-gradient(ellipse 50% 32% at 50% 30%, color-mix(in srgb, var(--ambient, #a78bfa) 34%, transparent), transparent),
+    radial-gradient(ellipse 52% 27% at 58% 45%, color-mix(in srgb, var(--glow, #83a3ff) 22%, transparent), transparent);
+}
+.Layout .outline-card a.outline-link {
+  padding-block: 7px;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
 .Layout .outline-card .outline-title {
   display: flex;
   align-items: baseline;
@@ -219,12 +366,12 @@ html:has(.reading-viewer[open]) { overflow: hidden; }
   border-bottom: 1px solid #ffffff21;
   font: 600 11px/1.5 'DM Sans', system-ui, sans-serif;
   letter-spacing: .1em;
-  color: #e1d8ef;
+  color: var(--read-ink);
 }
 .Layout .outline-card .outline-title span {
-  color: #d0baff;
+  color: var(--read-accent);
   letter-spacing: .025em;
   font-variant-numeric: tabular-nums;
 }
-.Layout .outline-card a.outline-link { color: #d1cddc; }
+.Layout .outline-card a.outline-link { color: color-mix(in srgb, var(--read-ink) 82%, transparent); }
 .Layout .outline-card a.outline-link[aria-current='location'] { color: white; }

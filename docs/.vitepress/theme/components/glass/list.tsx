@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { withBase } from 'vitepress'
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
-import { shortDate } from '../../data/articles'
+import { articleTopics, shortDate, type Article } from '../../data/articles'
 import { data } from '../../data/articles.data'
-import { ArticleCard, topics, options } from './ArticleCard'
+
+const { topics, options } = articleTopics(data.categories, data.articles)
 
 const sections = [{ value: 'all', label: 'All topics' }, ...options.map(({ id, name }) => ({ value: id, label: name }))]
 const sortBy = { latest: 'Newest first', oldest: 'Oldest first', short: 'Shortest first' }
@@ -15,6 +16,18 @@ function readView() {
   const topic = sections.find(({ value }) => value === params.get('topic'))?.value ?? 'all'
   const sort = Object.keys(sortBy).find((key) => key === params.get('sort')) ?? 'latest'
   return { topic, sort, compact: params.get('view') === 'list' }
+}
+
+// Chronological runs get a year margin. Sorting by length interleaves years,
+// so every entry then carries its own year.
+function runs(articles: Article[], chronological: boolean) {
+  const result: { year: string; entries: Article[] }[] = []
+  for (const article of articles) {
+    const year = chronological ? article.date.slice(0, 4) : ''
+    if (result[result.length - 1]?.year !== year) result.push({ year, entries: [] })
+    result[result.length - 1].entries.push(article)
+  }
+  return result
 }
 
 export function GlassList() {
@@ -45,15 +58,18 @@ export function GlassList() {
   if (sort === 'oldest') shown.reverse()
   if (sort === 'short') shown.sort((a, b) => a.minutes - b.minutes)
   return (
-    <main className="list">
+    <main className="list journal" data-compact={compact}>
       <div aria-hidden="true" className="list-lights" />
       <header className="list-head">
         <h1 className="list-title">
           Articles
-          <span role="status" aria-atomic="true" className="archive-count">
+          <span role="status" aria-atomic="true" className="journal-count">
             {shown.length}<span className="sr-only"> articles</span>
           </span>
         </h1>
+        <div className="list-tabs">
+          <GlassTabs aria-label="Topic" size="md" value={topic} onValueChange={(topic) => update({ topic })} options={sections} />
+        </div>
         <div className="archive-actions">
           <select aria-label="Topic" className="archive-topic" value={topic} onChange={(e) => update({ topic: e.target.value })}>
             {sections.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
@@ -61,36 +77,39 @@ export function GlassList() {
           <select aria-label="Sort articles" value={sort} onChange={(e) => update({ sort: e.target.value })}>
             {Object.entries(sortBy).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
-          <button type="button" aria-label="Compact list" title={compact ? 'Show cards' : 'Show compact list'}
+          <button type="button" aria-label="Compact list" title={compact ? 'Show summaries' : 'Show compact list'}
             aria-pressed={compact} onClick={() => update({ compact: !compact })}>
             <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <path d={compact ? 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z' : 'M3 5h1 M8 5h13 M3 12h1 M8 12h13 M3 19h1 M8 19h13'} />
+              <path d={compact ? 'M3 4h18 M3 8h12 M3 15h18 M3 19h12' : 'M3 5h1 M8 5h13 M3 12h1 M8 12h13 M3 19h1 M8 19h13'} />
             </svg>
           </button>
         </div>
-        <div className="list-tabs">
-          <GlassTabs aria-label="Topic" size="md" value={topic} onValueChange={(topic) => update({ topic })} options={sections} />
-        </div>
       </header>
 
-      {compact ? (
-        <ul className="archive-rows">
-          {shown.map((article) => (
-            <li key={article.url}>
-              <a href={withBase(article.url)} data-topic={topics.get(article.url)?.id}>
-                <time dateTime={article.date}>{shortDate(article.date)}</time>
-                <span className="story-topic">{topics.get(article.url)?.name}</span>
-                <h2>{article.title}</h2>
-                <span>{article.minutes} min</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <ul className="list-grid">
-          {shown.map((article) => <ArticleCard key={article.url} article={article} />)}
-        </ul>
-      )}
+      <div className="journal-index">
+        {runs(shown, sort !== 'short').map(({ year, entries }) => (
+          <div className="journal-run" key={year} data-dated={!!year}>
+            {year && <h2 className="journal-year">{year}</h2>}
+            <ol>
+              {entries.map((article) => {
+                const Heading = year ? 'h3' : 'h2'
+                const stamp = shortDate(article.date)
+                return (
+                  <li key={article.url}>
+                    <a className="journal-row" href={withBase(article.url)}>
+                      <time dateTime={article.date}>{year ? stamp.split(',')[0] : stamp}</time>
+                      <Heading>{article.title}</Heading>
+                      {!compact && <p>{article.description.replace(/`/g, '')}</p>}
+                      <span className="journal-topic">{topics.get(article.url)?.name}</span>
+                      <span className="journal-duration">{article.minutes} min</span>
+                    </a>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+        ))}
+      </div>
     </main>
   )
 }

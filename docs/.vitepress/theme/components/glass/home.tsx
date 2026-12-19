@@ -1,18 +1,13 @@
 import { withBase } from 'vitepress'
-import { GlassButton } from '@/components/liquid-glass/glass-button'
-import { GlassCard } from '@/components/liquid-glass/glass-card'
-import { ArticleCard } from './ArticleCard'
 import { data as profile } from '../../data/about.data'
-import { data as articles } from '../../data/articles.data'
+import { data } from '../../data/articles.data'
+import { articleTopics, shortDate } from '../../data/articles'
 import { Icon } from './Icon'
-import { CARD_GLASS } from './follow'
 
-/* The home page: the title it has always had, and under it what the blog holds: the
-   latest articles on cards of glass, and who writes it (read from the About page).
-   The words and the layout are plain markup and custom.css; the glass is the kit's. */
+const { topics } = articleTopics(data.categories, data.articles)
+const feature = data.articles.find(a => a.url.includes('/diffusion-bridges-and-schrodinger-bridge'))
+const recent = data.articles.filter(a => a !== feature).slice(0, 5)
 
-const latest = articles.articles.slice(0, 4)
-const newest = articles.articles[0]
 // A single static drawing. The lines cross at the sides and thin out behind the type.
 function Ribbons() {
   return (
@@ -40,76 +35,104 @@ function Ribbons() {
 
 const external = (href: string) => (/^https?:/.test(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})
 
+// A deterministic sketch of paths between two distributions. The same seed
+// gives the static page and the hydrated component identical coordinates.
+function Bridge() {
+  let seed = 131
+  function noise() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296 - .5
+  }
+  const normal = () => noise() + noise() + noise() + noise()
+  return (
+    <svg className="bridge" viewBox="0 0 520 260" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="trajectory">
+          <stop stopColor="var(--ink)" />
+          <stop offset=".52" stopColor="var(--paper, #fff)" />
+          <stop offset="1" stopColor="var(--tail)" />
+        </linearGradient>
+        <pattern id="lattice" width="24" height="24" patternUnits="userSpaceOnUse">
+          <circle cx="12" cy="12" r=".85" fill="currentColor" opacity=".25" />
+        </pattern>
+      </defs>
+      <rect x="0" y="0" width="520" height="260" fill="url(#lattice)" />
+      <path stroke="currentColor" opacity=".3" strokeDasharray="3 5" d="M44 58V222 M476 22V190" />
+      {Array.from({ length: 78 }, (_, i) => {
+        const y0 = Math.round(151 + normal() * 36)
+        const y1 = Math.round(101 + normal() * 32)
+        const a = Math.round(normal() * 93)
+        const b = Math.round(normal() * 88)
+        const d = 'M44 ' + y0 + ' C169 ' + (154 + a) + ' 328 ' + (98 + b) + ' 476 ' + y1
+        return (
+          <g key={i}>
+            <path d={d} stroke="url(#trajectory)" strokeOpacity={i % 7 ? .32 : .83} strokeWidth={i % 7 ? .75 : 1.15} />
+            <circle cx="44" cy={y0} r="2.2" fill="var(--ink)" />
+            <circle cx="476" cy={y1} r="2.2" fill="var(--tail)" />
+          </g>
+        )
+      })}
+      <g fill="currentColor" fontSize="21" fontStyle="italic" fontFamily="Georgia, serif">
+        <text x="34" y="49">π₀</text>
+        <text x="465" y="213">π₁</text>
+      </g>
+    </svg>
+  )
+}
+
 export function GlassHome() {
   return (
     <main className="home">
-      <section className="home-hero">
-        {/* Colour for the glass to bend: a plain element with gradients, the only kind it reads. */}
+      <header className="home-hero">
         <div aria-hidden="true" className="home-lights" />
         <Ribbons />
         <h1 className="home-title">Mingshuo&rsquo;s Blog</h1>
-        <p className="home-subtitle">Notes on generative models, vision and ML systems.</p>
-        {profile.name && (
-          <p className="home-who">
-            {profile.name}
-            {profile.degrees[0] && ` · ${profile.degrees[0]}`}
-          </p>
-        )}
-        <div className="home-actions">
-          {newest && (
-            <GlassButton asChild size="lg" material="tinted" className="bg-violet-600 text-white" icon={<Icon name="arrow-right" />}>
-              <a href={withBase(newest.url)}>Read the latest</a>
-            </GlassButton>
-          )}
-          <GlassButton asChild size="lg">
-            <a href={withBase('/about')}>About me</a>
-          </GlassButton>
-        </div>
-      </section>
-
+        <p className="home-subtitle"><a href={withBase('/articles/') + '#topic=vision'}>3D graphics</a>, <a href={withBase('/articles/') + '#topic=models'}>image generation</a> and <a href={withBase('/articles/') + '#topic=systems'}>ML systems</a></p>
+      </header>
+      {feature && (
+        <section className="home-section" aria-label="Featured article">
+          <a className="cover-story" href={withBase(feature.url)}>
+            <div>
+              <div className="cover-label">Featured <span lang="zh-CN">{topics.get(feature.url)?.name}</span></div>
+              <h2>Diffusion Bridge <span lang="zh-CN">与</span> Schrödinger Bridge</h2>
+              <p lang="zh-CN">手里已经有了一张模糊的照片，为什么还要从纯噪声开始生成？</p>
+              <div className="cover-meta">
+                <time dateTime={feature.date}>{shortDate(feature.date)}</time>
+                <span>{feature.minutes} min read</span>
+                <Icon name="arrow-right" />
+              </div>
+            </div>
+            <Bridge />
+          </a>
+        </section>
+      )}
       <section className="home-section" aria-labelledby="home-latest">
-        <div aria-hidden="true" className="home-lights home-lights-latest" />
         <div className="home-section-head">
           <h2 id="home-latest">Latest articles</h2>
           <a className="home-more" href={withBase('/articles/')}>
-            All {articles.articles.length} articles
-            <Icon name="arrow-right" />
+            All {data.articles.length} articles <Icon name="arrow-right" />
           </a>
         </div>
-        <ul className="home-grid">
-          {latest.map((article, i) => (
-            <ArticleCard key={article.url} article={article} home newest={i === 0} />
-          ))}
+        <ul className="recent">
+          {recent.map(article => {
+            const topic = topics.get(article.url)
+            return (
+              <li key={article.url} className="recent-entry">
+                <time dateTime={article.date}>{shortDate(article.date)}</time>
+                <a className="recent-title" lang="zh-CN" href={withBase(article.url)}>{article.title}</a>
+                {topic && <a className="recent-topic" href={withBase('/articles/') + '#topic=' + topic.id}>{topic.name}</a>}
+                <span>{article.minutes} min</span>
+              </li>
+            )
+          })}
         </ul>
       </section>
-
-      {profile.name && (
-        <section className="home-section" aria-label="About the writer">
-          <div aria-hidden="true" className="home-lights home-lights-about" />
-          <GlassCard className="home-about-card" optics={CARD_GLASS}>
-            <div className="min-w-0">
-              <p className="home-about-name">{profile.name}</p>
-              {profile.degrees.map((degree) => (
-                <p key={degree} className="home-about-line">
-                  {degree}
-                </p>
-              ))}
-              {profile.research && <p className="home-about-line home-about-research">{profile.research}</p>}
-            </div>
-            <ul className="home-about-links">
-              {profile.links.map((link) => (
-                <li key={link.href}>
-                  <GlassButton asChild size="md">
-                    <a href={link.href} {...external(link.href)}>
-                      {link.label}
-                    </a>
-                  </GlassButton>
-                </li>
-              ))}
-            </ul>
-          </GlassCard>
-        </section>
-      )}
+      <footer className="home-section byline">
+        <a href={withBase('/about')}>{profile.name}</a>
+        {profile.links.map(link => (
+          <a key={link.href} href={link.href} {...external(link.href)}>{link.label}</a>
+        ))}
+      </footer>
     </main>
   )
 }

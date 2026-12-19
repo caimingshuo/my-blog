@@ -121,6 +121,7 @@ onMounted(async () => {
     if (value) setSize(Number(value))
   } catch { /* Keep the default. */ }
   for (const img of article.querySelectorAll<HTMLImageElement>('p > img:only-child')) {
+    if (img.alt && img.parentElement) img.parentElement.dataset.caption = img.alt
     img.setAttribute('data-expand', '')
     img.setAttribute('role', 'button')
     img.setAttribute('aria-label', `Enlarge diagram · ${img.alt}`)

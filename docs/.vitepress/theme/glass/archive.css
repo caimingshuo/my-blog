@@ -1,0 +1,178 @@
+/* One index, two densities. Keep body copy on a narrower measure than the
+   masthead and move dates into the margin where there is room. */
+.journal {
+  --index-width: min(1100px, 90%);
+  --index-ink: var(--paper, #f6f4f9);
+  --index-accent: var(--link, #d4bfff);
+  --index-mid: color-mix(in srgb, var(--index-ink) 76%, transparent);
+  --index-muted: color-mix(in srgb, var(--index-ink) 65%, transparent);
+  --index-hairline: color-mix(in srgb, var(--index-ink) 13%, transparent);
+  --index-face: var(--face, 'DM Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  --index-meta: 'DM Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --index-gap: clamp(20px, 2.6vw, 36px);
+  --index-pad: 28px;
+  --date-width: 64px;
+  padding-top: clamp(110px, 13svh, 145px);
+  color: var(--index-ink);
+}
+.journal .list-lights {
+  height: 650px;
+  background:
+    radial-gradient(ellipse 58% 64% at 12% 14%, #9668bf36, transparent),
+    radial-gradient(ellipse 52% 74% at 86% 0, #ca6b9f26, transparent);
+  mask-image: linear-gradient(black 25%, transparent);
+}
+html[data-look=atlas] .journal {
+  --index-meta: ui-monospace, 'SFMono-Regular', Consolas, 'PingFang SC', monospace;
+}
+html[data-look=ember] .journal:where([data-compact=false]) {
+  --index-pad: 32px;
+}
+.journal .list-head {
+  width: var(--index-width);
+  margin-bottom: 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'title title' 'filter actions';
+  gap: 24px 12px;
+  align-items: center;
+}
+.journal .list-title {
+  grid-area: title;
+  gap: .23em;
+  line-height: 1;
+  align-items: flex-start;
+}
+.journal-count {
+  font: 500 15px/1 var(--index-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--index-accent);
+  margin-top: .5em;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+.journal .list-tabs { grid-area: filter; }
+.journal .archive-actions {
+  grid-area: actions;
+  margin-top: 0;
+  align-items: center;
+}
+.journal .archive-actions :is(select, button) {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--index-ink);
+}
+.journal .archive-actions button { border-color: var(--index-hairline); }
+.journal .archive-actions :is(select, button):hover { background-color: #ffffff0d; }
+.journal .archive-actions :focus-visible, .journal-row:focus-visible {
+  outline: 2px solid var(--index-accent);
+  outline-offset: 4px;
+}
+.journal-index { width: var(--index-width); margin-inline: auto; }
+.journal-run {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  column-gap: var(--index-gap);
+  align-items: start;
+  border-top: 1px solid color-mix(in srgb, var(--index-ink) 33%, transparent);
+}
+.journal-run + .journal-run { margin-top: 38px; }
+.journal-run[data-dated=false] {
+  --date-width: 130px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.journal-year {
+  position: sticky;
+  top: calc(var(--vp-nav-height) + 12px);
+  padding-top: var(--index-pad);
+  font: 500 29px/1.12 var(--index-face);
+  letter-spacing: -.045em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.journal-run li + li { border-top: 1px solid var(--index-hairline); }
+.journal-row {
+  display: grid;
+  grid-template-columns: var(--date-width) minmax(0, 1fr) 110px;
+  grid-template-areas: 'date title topic' '. summary duration';
+  gap: 8px var(--index-gap);
+  padding-block: var(--index-pad);
+  align-items: baseline;
+  color: inherit;
+  text-decoration: none;
+}
+.journal-row :is(time, span) {
+  font: 500 13px/1.5 var(--index-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--index-muted);
+  white-space: nowrap;
+}
+.journal-row time { grid-area: date; }
+.journal-row .journal-topic {
+  grid-area: topic;
+  text-align: right;
+  color: var(--index-accent);
+}
+.journal-duration { grid-area: duration; text-align: right; }
+.journal-row :is(h2, h3) {
+  grid-area: title;
+  font: 600 clamp(19px, 1.6vw, 22px)/1.5 var(--index-face);
+  letter-spacing: -.012em;
+  color: var(--index-ink);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.journal-row p {
+  grid-area: summary;
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--index-mid);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.journal-row:is(:hover, :focus-visible) :is(h2, h3) {
+  color: var(--index-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .23em;
+}
+main.journal[data-compact=true] { --index-pad: 17px; }
+.journal[data-compact=true] .journal-year { font-size: 24px; }
+.journal[data-compact=true] .journal-row :is(h2,h3) { font-size: 16px; font-weight: 500; }
+@media (min-width: 951px) {
+  .journal[data-compact=true] .journal-row {
+    grid-template-areas: 'date title topic duration';
+    grid-template-columns: var(--date-width) minmax(0, 1fr) 105px 56px;
+  }
+}
+@media (max-width: 1050px) {
+  .journal .list-head {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'title actions';
+  }
+  .journal .list-tabs { display: none; }
+  .journal .archive-topic { display: block; }
+  .journal .archive-actions select { border-color: var(--index-hairline); }
+}
+@media (max-width: 950px) {
+  .journal { --index-pad: 24px; }
+  .journal-run { display: block; }
+  .journal-year { position: static; font-size: 25px; color: var(--index-mid); }
+  .journal-run + .journal-run { margin-top: 16px; }
+  .journal-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'date topic duration' 'title title title' 'summary summary summary';
+    gap: 8px 14px;
+  }
+  .journal-row .journal-topic { text-align: left; }
+  .journal[data-compact=true] .journal-row { grid-template-areas: 'date topic duration' 'title title title'; gap: 5px 14px; }
+}
+@media (max-width: 640px) {
+  .journal .list-head { grid-template-columns: 1fr; grid-template-areas: 'title' 'actions'; gap: 18px; margin-bottom: 20px; }
+  .journal-row :is(time,span) { font-size: 12px; }
+  .journal-row :is(h2,h3) { font-size: 18px; text-wrap: balance; }
+  .journal-row p { font-size: 14px; line-height: 1.75; }
+}
+@media (max-width: 360px) {
+  .journal-row, .journal[data-compact=true] .journal-row { column-gap: 8px; }
+  .journal-row :is(time,span) { letter-spacing: -.03em; }
+}
