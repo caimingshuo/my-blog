@@ -24,10 +24,10 @@ import { GlassLayer, type GlassOptics } from '@/components/liquid-glass/glass-la
  */
 
 /** Its diameter while the pointer moves, in px. */
-const SIZE = 60
+const SIZE = 42
 /** Left alone this long (s), it draws in to this share of its size. */
-const REST_AFTER = 1.2
-const REST = 0.5
+const REST_AFTER = 0.75
+const REST = 0.26
 
 /** Behind the pointer a moment, and swinging into place without a bounce. */
 const FOLLOW = { omega: 24, zeta: 0.72 }
@@ -116,6 +116,11 @@ function Bead() {
 
     const move = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return
+      if (document.documentElement.classList.contains('search-open') ||
+          (event.target instanceof Element && event.target.closest('.vp-doc, .blog-menu, .reading-tools, [role="dialog"], dialog'))) {
+        if (shown) hide()
+        return
+      }
       if (!shown) {
         // It comes in where the pointer is, not from where it last went out.
         x.x = event.clientX
@@ -133,16 +138,19 @@ function Bead() {
       go()
     }
     const hide = () => {
+      down = false
       shown = false
       clearTimeout(restIn)
       go()
     }
     const lower = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' || event.button !== 0) return
+      if (!shown) return
       down = true
       go()
     }
     const raise = () => {
+      if (!down) return
       down = false
       go()
     }
@@ -168,7 +176,7 @@ function Bead() {
     <div ref={shell} className="bead" data-glass-skip="" aria-hidden="true">
       {/* Left out of what every other glass bends (`data-glass-skip`): a card that drew again
           while the bead was over it would show a still of the bead in its own face. */}
-      <div ref={glass} data-glass-host="" className="size-[60px] rounded-full">
+      <div ref={glass} data-glass-host="" className="size-[42px] rounded-full">
         <GlassLayer material="clear" tint={TINT} blur={0} swell={false} pull={false} optics={OPTICS} />
       </div>
     </div>

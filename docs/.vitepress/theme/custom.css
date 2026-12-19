@@ -1,6 +1,27 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Noto+Serif+SC:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+@font-face {
+  font-family: 'Great Vibes';
+  src: url('/type/great-vibes-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Manrope';
+  src: url('/type/manrope-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Sans';
+  src: url('/type/dm-sans-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('/type/playfair-display-latin-wght-normal.woff2') format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+}
 
 :root {
   --vp-c-bg: #0a0a0a;
@@ -15,7 +36,7 @@
 }
 
 body {
-  font-family: 'DM Sans', 'Noto Serif SC', -apple-system, sans-serif;
+  font-family: 'DM Sans', 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
   background: #0a0a0a;
 }
 
@@ -149,7 +170,7 @@ html.search-open {
 }
 
 .VPDoc h1 {
-  font-family: 'DM Sans', 'Noto Serif SC', sans-serif;
+  font-family: 'DM Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -164,7 +185,7 @@ html.search-open {
   padding-bottom: 8px;
   border-top: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  font-family: 'Playfair Display', 'Noto Serif SC', serif;
+  font-family: 'Playfair Display', 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: 1.5rem;
   font-weight: 500;
 }
@@ -415,7 +436,7 @@ html.search-open {
 
 .home-subtitle {
   margin: 18px 0 0;
-  font-family: 'Playfair Display', 'Noto Serif SC', serif;
+  font-family: 'Playfair Display', 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: clamp(1.05rem, 2vw, 1.3rem);
   font-style: italic;
   letter-spacing: 0.04em;
@@ -658,7 +679,7 @@ html.search-open {
 
 .list-subtitle {
   margin: 14px 0 0;
-  font-family: 'Playfair Display', 'Noto Serif SC', serif;
+  font-family: 'Playfair Display', 'Songti SC', 'STSong', 'SimSun', serif;
   font-size: clamp(1rem, 1.6vw, 1.15rem);
   font-style: italic;
   letter-spacing: 0.04em;

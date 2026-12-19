@@ -206,6 +206,7 @@ export function GlassOutline({ outline: built }: { outline?: Heading[] }) {
   // Built with its page (`built`): shown there; in the browser the page is followed.
   const live = useOutline()
   const outline = import.meta.env.SSR ? (built ?? live) : live
+  const nav = useRef<HTMLElement>(null)
   const [active, setActive] = useState<string | null>(null)
 
   useEffect(() => {
@@ -237,7 +238,25 @@ export function GlassOutline({ outline: built }: { outline?: Heading[] }) {
     }
   }, [outline])
 
+  // Keep the current heading in view on a short laptop screen without scrolling
+  // the article itself or pulling the menu away while a visitor is using it.
+  useEffect(() => {
+    const pane = nav.current?.closest<HTMLElement>('.aside-container')
+    if (!pane || pane.matches(':hover, :focus-within')) return
+    if (!active) {
+      pane.scrollTop = 0
+      return
+    }
+    const link = nav.current?.querySelector('[aria-current="location"]')
+    if (!link) return
+    const box = link.getBoundingClientRect()
+    const edge = pane.getBoundingClientRect()
+    if (box.bottom > edge.bottom - 20 || box.top < edge.top + 84)
+      pane.scrollTop += box.top - edge.top - pane.clientHeight / 2
+  }, [active, outline])
+
   if (!outline.length) return null
+  const section = outline.findIndex((heading) => heading.link === active) + 1
   return (
     <>
       {/* Colour for the glass to bend: a light in the margin, where the card is (a plain element with
@@ -246,9 +265,12 @@ export function GlassOutline({ outline: built }: { outline?: Heading[] }) {
         <span className="outline-lights-in" />
       </span>
       <GlassCard className="outline-card relative rounded-2xl px-5 py-4" tint={0.42} blur={8}>
-        <p className="outline-title" data-glass-skip="">On this page</p>
+        <p className="outline-title" data-glass-skip="">
+          On this page
+          <span aria-hidden="true">{section || '–'} / {outline.length}</span>
+        </p>
         {/* `isolate`: the lens lies behind the links and over the card's glass. */}
-        <nav aria-label="Outline" className="relative isolate -mx-2">
+        <nav ref={nav} aria-label="Outline" className="relative isolate -mx-2">
           <OutlineLens active={active} />
           {outline.map((heading) => {
             const current = heading.link === active

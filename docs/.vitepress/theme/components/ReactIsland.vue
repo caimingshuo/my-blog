@@ -14,7 +14,7 @@
 // (`passed`) is what the server knows as well, so that the HTML of the build is right for its
 // own page.
 import { defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue'
-import type { ComponentType } from 'react'
+import { createElement, type ComponentType } from 'react'
 import type { Root } from 'react-dom/client'
 
 type Island = Record<string, ComponentType<Record<string, unknown>>>
@@ -57,16 +57,18 @@ export default defineComponent({
     let root: Root | undefined
     let html = ''
     if (import.meta.env.SSR) {
-      const [{ createElement }, { renderToString }, module] = await Promise.all([import('react'), import('react-dom/server'), props.load()])
+      const [{ renderToString }, module] = await Promise.all([import('react-dom/server'), props.load()])
       html = renderToString(createElement(module[props.name], props.passed))
     }
     onMounted(async () => {
       keepStylesheet(el.value!)
       // What is on the screen already works; the glass may wait for the browser to be idle.
-      await new Promise((done) =>
+      if (props.name !== 'GlassNav') await new Promise((done) =>
         'requestIdleCallback' in window ? window.requestIdleCallback(() => done(undefined), { timeout: 2000 }) : setTimeout(() => done(undefined), 300),
       )
-      const [{ createElement }, { createRoot }, module] = await Promise.all([import('react'), import('react-dom/client'), props.load()])
+      if (!el.value) return
+      const [{ createRoot }, module] = await Promise.all([import('react-dom/client'), props.load()])
+      if (!el.value?.isConnected) return
       // createRoot, not hydrateRoot: the visitor may have gone to another page while the code
       // was on its way, and the island then differs from the HTML of the build (the active
       // link, the cards). It is drawn again from the page as it is now, not checked against it.

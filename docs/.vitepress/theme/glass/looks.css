@@ -1,0 +1,118 @@
+/* A choice here is independent of the cursor preference. */
+.blog-menu[role=menu], .blog-menu [role=menu], [role=menu]:has(.look-sample) {
+  max-height: min(78dvh, calc(100dvh - 90px)) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.look-sample {
+  display: inline-block;
+  width: 24px;
+  height: 16px;
+  border: 1px solid #ffffff50;
+  border-radius: 5px;
+}
+.sample-silk {background: linear-gradient(125deg,#5752a2,#1b182c 52%,#ca78a1)}
+.sample-atlas {background: repeating-linear-gradient(65deg,#6fd6ff55 0 1px,transparent 1px 5px), #102b50}
+.sample-ember {background: radial-gradient(circle at 68% 80%, #ffd297 0 20%, transparent 24%),linear-gradient(#361a18,#b35525)}
+html.search-open .bead {display: none}
+@media (max-width: 640px), (max-height: 620px) {
+  .blog-search {padding-top: max(16px, env(safe-area-inset-top))}
+  .blog-search [role=listbox] {max-height: calc(86dvh - 105px) !important}
+  .blog-search [role=option] > span:last-child:not(.min-w-0) {display:none}
+  .blog-search [role=option] .truncate {font-size: 13px}
+}
+
+/* Silk is the original purple glass. Atlas uses a drafting grid and
+   a family of inclined ellipses. Ember uses a low sun on warm stock. */
+html[data-look=atlas] {
+  --canvas: #080f1e;
+  --ambient: #1c4077;
+  --glow: #277788;
+  --link: #9edfff;
+  --action: #07669b;
+  --paper: #ebf8ff;
+  --face: 'Manrope', 'PingFang SC', sans-serif;
+  --weight: 740;
+}
+html[data-look=ember] {
+  --canvas: #17100e;
+  --ambient: #6e3529;
+  --glow: #975532;
+  --link: #ffcc96;
+  --action: #a04224;
+  --paper: #fff0d5;
+  --face: 'Playfair Display', 'Songti SC', 'STSong', 'SimSun', serif;
+  --weight: 540;
+}
+html:is([data-look=atlas],[data-look=ember]) {
+  --vp-c-bg: var(--canvas);
+  --vp-c-brand: var(--link);
+  --vp-c-brand-1: var(--link);
+  --vp-c-text-1: var(--paper);
+  body {background: var(--canvas)}
+  .home-ribbons {display: none}
+  .glass-backdrop, .home-lights, .list-lights {
+    background:
+      radial-gradient(ellipse 70% 450px at 14% 5%, color-mix(in srgb,var(--ambient) 55%,transparent),transparent 83%),
+      radial-gradient(ellipse 46% 450px at 92% 15%, color-mix(in srgb,var(--glow) 40%,transparent),transparent 79%);
+  }
+  :is(.home-title,.list-title) {
+    font-family: var(--face);
+    font-weight: var(--weight);
+    letter-spacing: -.055em;
+    text-shadow: none;
+    color: var(--paper);
+  }
+  .home-title {font-size: clamp(32px,9.1vw,86px); line-height: 1.18}
+  .list-title {font-size: clamp(34px,6vw,65px)}
+  .home-subtitle {font-family: var(--face); color: var(--link); font-style: normal}
+  .home-who,.glass-card-desc,.glass-card-meta {color: color-mix(in srgb,var(--paper) 78%, transparent)}
+  .home-actions .bg-violet-600 {background-color: var(--action)}
+  .reading-progress {background:linear-gradient(90deg,var(--glow),var(--link))}
+  .glass-card-title,.list-grid .glass-card-title,.home-section h2,.archive-rows h2,
+  .reading-tools + .main .vp-doc :is(h1,h2,h3) {font-family:var(--face); color:var(--paper)}
+  .reading-tools + .main .vp-doc {--vp-code-color:var(--link); --vp-code-bg:#ffffff0e; color:color-mix(in srgb,var(--paper) 92%, transparent)}
+  .reading-tools a,.home-more,.outline-title span,.archive-count,.story-new {color:var(--link)}
+  .archive-count,.story-new {background: #ffffff10; border-color: #ffffff29}
+  nav[aria-label=Site] [data-nav-lens] > span.size-2\.5 {background:var(--link)}
+}
+html[data-look=atlas] .home-hero .home-lights {
+  background: url('./orbits.svg') no-repeat right center / auto 100%,
+    linear-gradient(90deg,#92caff0c 1px, transparent 1px) center / 48px 48px,
+    linear-gradient(#92caff0c 1px, transparent 1px) center / 48px 48px,
+    radial-gradient(65% 100% at 95% 47%, #13648477,transparent),
+    radial-gradient(65% 100% at 12% 5%, #224e9a77,transparent);
+  mask-image:linear-gradient(black 75%,transparent);
+}
+html[data-look=atlas] .home-hero {
+  align-items: flex-start;
+  text-align: left;
+  padding-inline: max(6vw, calc(50% - 560px));
+}
+html[data-look=atlas] .home-hero .home-who {max-width: 58ch}
+html[data-look=atlas] .home-hero .home-actions {justify-content: flex-start}
+html[data-look=atlas] .home-subtitle {font-size: clamp(16px,2vw,20px); letter-spacing: -.01em}
+html[data-look=ember] .home-hero .home-lights {
+  background:
+    radial-gradient(circle at 50% 100%,#fed68c26 0 19%,transparent 19.2%),
+    repeating-radial-gradient(circle at 50% 100%, #f0b8661f 0 1px, transparent 1px 25px),
+    radial-gradient(ellipse at 50% 100%,#c55a25bb,transparent 66%);
+  mask-image: linear-gradient(transparent,black 40%,black 82%,transparent);
+}
+html[data-look=ember] .home-title {letter-spacing: -.045em}
+html[data-look=ember] .home-subtitle {font-style: italic}
+html[data-look=ember] .reading-tools + .main .vp-doc {font-family: 'DM Sans', 'Songti SC', 'STSong', 'SimSun', serif}
+html[data-look=ember] .reading-tools + .main .vp-doc p {line-height: 2}
+@media (max-width: 900px) {
+  html[data-look=atlas] .home-hero .home-lights {opacity: .48; background-position: right -175px center, center,center,center,center}
+}
+
+/* A constant veil keeps the menu legible even over a bright diagram. */
+[role=menu]:has(.look-sample) {background-color: #0d0d15a8}
+@media (max-width: 560px) {
+  html[data-look=atlas] .home-hero .home-lights {
+    background-position: right -220px center, center, center, center, center;
+    opacity: .40;
+  }
+}

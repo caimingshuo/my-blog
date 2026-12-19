@@ -8,6 +8,8 @@ import {
   GlassMenuCheckboxItem,
   GlassMenuContent,
   GlassMenuGroup,
+  GlassMenuRadioGroup,
+  GlassMenuRadioItem,
   GlassMenuItem,
   GlassMenuLabel,
   GlassMenuSeparator,
@@ -209,6 +211,19 @@ export function GlassNav({ path: built }: { path?: string }) {
   const path = usePath(built)
   const outline = useOutline()
   useSearchKeys()
+  const [look, setLook] = useState(() => typeof document === 'undefined' ? 'silk' : document.documentElement.dataset.look || 'silk')
+  const choose = (value: string) => {
+    const url = new URL(location.href)
+    if (url.searchParams.has('look')) {
+      url.searchParams.delete('look')
+      history.replaceState(history.state, '', url)
+    }
+    setLook(value)
+    document.documentElement.dataset.look = value
+    try { localStorage.setItem('blog.look', value) } catch { /* Keep this visit's choice. */ }
+    // Let the glass sample the new background after the menu closes.
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')))
+  }
   const [bead, setBeadState] = useState(true)
   // The bead follows the pointer on every page, so it is put on the page by the bar, which is on every page.
   useEffect(() => followBead(setBeadState), [])
@@ -256,7 +271,7 @@ export function GlassNav({ path: built }: { path?: string }) {
           </GlassMenuTrigger>
         </GlassButtonGroup>
         {/* `max-w-*`: a heading can be longer than a phone is wide. */}
-        <GlassMenuContent align="end" className="max-w-[calc(100vw-2rem)]">
+        <GlassMenuContent align="end" className="blog-menu max-w-[calc(100vw-2rem)]">
           {links.map((link) => (
             <GlassMenuItem key={link.href} onSelect={() => void bridge.go(withBase(link.href))}>
               {link.label}
@@ -266,6 +281,19 @@ export function GlassNav({ path: built }: { path?: string }) {
             <Icon name="search" />
             Search
           </GlassMenuItem>
+          <GlassMenuSeparator />
+          <GlassMenuGroup>
+            <GlassMenuLabel>Appearance</GlassMenuLabel>
+            <GlassMenuRadioGroup value={look} onValueChange={choose} aria-label="Appearance">
+              {['Silk', 'Atlas', 'Ember'].map((label) => (
+                <GlassMenuRadioItem key={label} value={label.toLowerCase()}>
+                  <span aria-hidden="true" className={`look-sample sample-${label.toLowerCase()}`} />
+                  {label}
+                </GlassMenuRadioItem>
+              ))}
+            </GlassMenuRadioGroup>
+          </GlassMenuGroup>
+          <GlassMenuCheckboxItem checked={bead} onCheckedChange={setBead}>Cursor bubble</GlassMenuCheckboxItem>
           {outline.length > 0 && (
             <>
               <GlassMenuSeparator />
@@ -280,9 +308,6 @@ export function GlassNav({ path: built }: { path?: string }) {
               </GlassMenuGroup>
             </>
           )}
-          <GlassMenuSeparator />
-          {/* The bead's switch (bead.tsx); what is chosen is remembered. */}
-          <GlassMenuCheckboxItem checked={bead} onCheckedChange={setBead}>Cursor bubble</GlassMenuCheckboxItem>
         </GlassMenuContent>
       </GlassMenu>
     </nav>

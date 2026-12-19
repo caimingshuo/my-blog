@@ -113,3 +113,25 @@ export function shortDate(date: string): string {
   const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   return `${names[month - 1]} ${day}, ${year}`
 }
+
+// The broad AI section has most of the archive. Give its essays narrower, linkable
+// shelves. An unclassified article keeps its original section until it's assigned.
+const shelves = [
+  { id: 'systems', name: 'AI Infra', prefixes: ['training-step-', 'flashattention-', 'fsdp-', 'fp-determinism-', 'dataloader-', 'multimodal-training-infra-', 'vllm-', 'sparse-moe-', 'muon-'] },
+  { id: 'generation', name: '生成模型', prefixes: ['diffusion-', 't2i-', 'perceptual-', 'vae-', 'flow-matching-', 'lcm-', 'vq-'] },
+  { id: 'models', name: '大模型与多模态', prefixes: ['dpo-', 'attention-sink-', 'vlm-', 'multimodal-data-', 'siglip-', 'unified-', 'multimodal-loss-', 'representation-', 'mrope-'] },
+  { id: 'agents', name: 'Agent', prefixes: ['harness-', 'tool-use-', 'computer-using-', 'mcp-', 'world-model-', 'agent-', 'autoresearch-'] },
+  { id: 'vision', name: '3D 视觉', prefixes: ['vggt-', 'light-stage-', 'soulx-'] },
+]
+
+export function articleTopics(categories: Category[], articles: Article[]) {
+  const topics = new Map<string, Category>()
+  for (const article of articles) {
+    const slug = article.url.slice('/articles/'.length)
+    const shelf = shelves.find(({ prefixes }) => prefixes.some((prefix) => slug.startsWith(prefix)))
+    const category = shelf ?? categories.find(({ id }) => id === article.category)
+    if (category) topics.set(article.url, category)
+  }
+  const used = new Set([...topics.values()].map(({ id }) => id))
+  return { topics, options: [...shelves, ...categories].filter(({ id }) => used.has(id)) }
+}

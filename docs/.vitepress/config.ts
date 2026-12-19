@@ -1,3 +1,4 @@
+import { searchTokens } from './theme/data/searchTokens'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
@@ -46,6 +47,7 @@ type Search = LocalSearchOptions & {
 
 const search: Search = {
   disableQueryPersistence: true,
+  miniSearch: { options: { tokenize: searchTokens } },
   _render: (src, env, md) => (env.frontmatter?.search === false ? '' : md.render(formulasAsSource(src), env))
 }
 
@@ -73,6 +75,7 @@ function vitepressStylesInALayer(): Plugin {
 }
 
 export default defineConfig({
+  lang: 'zh-CN',
   title: "Mingshuo's Blog",
   description: '技术、思考与生活记录',
   
@@ -107,18 +110,22 @@ export default defineConfig({
     // The dot the bar's name begins with (the head is not given the site's base by itself).
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg` }],
     ['meta', { name: 'theme-color', content: '#0a0a0a' }],
-    ['meta', { name: 'viewport', content: 'width=device-width, initial-scale=1.0' }],
-    ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
-    ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
+    ['meta', { name: 'color-scheme', content: 'dark' }],
     // The site is dark and has no appearance switch (appearance: false). The liquid glass kit's
     // dark styles answer to this attribute (theme/glass/glass.css), popups included, as they
     // open at the end of <body>. Set before the first paint, so nothing flashes light.
-    ['script', {}, "document.documentElement.dataset.theme = 'dark'"]
+    ['script', {}, `document.documentElement.dataset.theme = 'dark'
+      try {
+        const look = new URLSearchParams(location.search).get('look') || localStorage.getItem('blog.look')
+        if (['silk', 'atlas', 'ember'].includes(look)) document.documentElement.dataset.look = look
+      } catch {}`]
   ],
   
   base,
   
   appearance: false,
+  // Each article can contain hundreds of KB of rendered formulas.
+  router: { prefetchLinks: false },
   
   markdown: {
     lineNumbers: true,
@@ -138,6 +145,9 @@ export default defineConfig({
   },
 
   transformHead({ pageData }) {
+    if (pageData.relativePath === 'index.md') {
+      return [['link', { rel: 'preload', as: 'font', type: 'font/woff2', href: `${base}type/great-vibes-latin-400-normal.woff2`, crossorigin: '' }]]
+    }
     // KaTeX's stylesheet, with its fonts, is in public/katex (copied from the package): it is
     // linked on the pages that have a formula, and on no other.
     const file = path.join(here, '..', pageData.relativePath)
