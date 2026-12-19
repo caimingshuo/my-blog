@@ -49,9 +49,8 @@ html[data-look=atlas] .home .home-hero { padding-inline: max(6%, calc(50% - 540p
 .bridge { width: 100%; color: var(--ink); }
 .cover-story:is(:hover,:focus-visible) { border-color: color-mix(in srgb,var(--ink) 52%,transparent); }
 @media (prefers-reduced-motion: no-preference) {
-  .cover-meta svg, .bridge { transition: transform .45s ease; }
+  .cover-meta svg { transition: transform .45s ease; }
   .cover-story:hover .cover-meta svg { transform: translateX(7px); }
-  .cover-story:hover .bridge { transform: scale(1.036); }
 }
 .home .home-section + .home-section { margin-top: 40px; }
 .home .home-section-head { margin-bottom: 10px; }
@@ -154,4 +153,97 @@ html[data-look=ember] .profile-page .vp-doc::before { filter: sepia(1) saturate(
 @media(max-width: 650px) {
   .profile-page .vp-doc h2 { margin-top: 22px; padding-top: 13px; }
   .profile-page .vp-doc h1 { font-size: clamp(27px, 8.4vw, 34px); }
+}
+
+/* Two independent clocks: the masthead stops when only the story is in view.
+   Keep motion on the drawings, away from the title and the plot labels. */
+.bridge-particle { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero[data-playing], .bridge[data-playing] { --art-state: running; }
+
+  @supports (offset-path: path("M0 0 L1 1")) {
+    .bridge-particle {
+      display: inline;
+      offset-anchor: 0 0;
+      animation-name: bridge-crossing;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+      animation-play-state: var(--art-state, paused);
+    }
+    .cover-story:is(:hover,:focus-visible) .bridge-particle ellipse { opacity: .45; }
+  }
+
+  /* Silk rolls about its centre without redrawing individual threads. */
+  .home-ribbons {
+    animation: silk-billow 8s ease-in-out infinite;
+    animation-play-state: var(--art-state, paused);
+  }
+
+  /* Isolate the Atlas plate from its fixed drafting grid. The centre of the
+     ellipse family in orbits.svg is (416,285) in a 670 by 570 viewBox. */
+  html[data-look=atlas] .home .home-lights {
+    background-image: none,
+      linear-gradient(90deg,#92caff0c 1px, transparent 1px),
+      linear-gradient(#92caff0c 1px, transparent 1px),
+      radial-gradient(65% 100% at 95% 47%, #13648477,transparent),
+      radial-gradient(65% 100% at 12% 5%, #224e9a77,transparent);
+    overflow: hidden;
+  }
+  html[data-look=atlas] .home-hero .home-lights::after {
+    content: '';
+    position: absolute;
+    height: 100%;
+    aspect-ratio: 670 / 570;
+    right: 0;
+    background: url('./orbits.svg') center / contain no-repeat;
+    transform-origin: 62.09% 50%;
+    animation: atlas-turn 40s linear infinite;
+    animation-play-state: var(--art-state, paused);
+  }
+  @media (max-width: 900px) {
+    html[data-look=atlas] .home-hero .home-lights::after { right: -120px; }
+  }
+  @media (max-width: 560px) {
+    html[data-look=atlas] .home-hero .home-lights::after { right: -80px; }
+  }
+
+  /* Lift the sun and its rings together. */
+  html[data-look=ember] .home-hero .home-lights {
+    transform-origin: 50% 100%;
+    animation: ember-dawn 10s ease-in-out infinite;
+    animation-play-state: var(--art-state, paused);
+  }
+  html[data-look=ember] .home-hero .home-lights::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 14%;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    box-shadow: -32vw 0 #ffbc79, -19vw -26px #ffdaa2, -21vw -45px #fe9852,
+      13vw -21px #ffe9b3, 27vw 0 #ffbd6c, 36vw -53px #ffe6ac;
+    animation: ember-sparks 6s ease-in-out infinite;
+    animation-play-state: var(--art-state, paused);
+  }
+}
+@keyframes bridge-crossing {
+  0% { offset-distance: 0%; opacity: 0; color: var(--ink); }
+  9%, 90% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; color: var(--tail); }
+}
+@keyframes silk-billow {
+  0%, 100% { transform: scaleX(1.04); }
+  32% { transform: scale(1.06,1.12) skewY(-1.5deg); }
+  72% { transform: scale(1.03,.95) skewY(1.5deg); }
+}
+@keyframes atlas-turn { to { transform: rotate(1turn); } }
+@keyframes ember-dawn {
+  0%, 100% { transform: none; opacity: .78; }
+  50% { transform: translateY(-4%) scale(1.12); opacity: 1; }
+}
+@keyframes ember-sparks {
+  0%, 100% { opacity: 0; }
+  38% { opacity: .82; }
+  100% { transform: translate(12px,-88px); }
 }
