@@ -118,7 +118,7 @@ export function shortDate(date: string): string {
 // shelves. An unclassified article keeps its original section until it's assigned.
 const shelves = [
   { id: 'systems', name: 'AI Infra', prefixes: ['training-step-', 'flashattention-', 'fsdp-', 'fp-determinism-', 'dataloader-', 'multimodal-training-infra-', 'vllm-', 'sparse-moe-', 'muon-'] },
-  { id: 'generation', name: '生成模型', prefixes: ['diffusion-', 't2i-', 'perceptual-', 'vae-', 'flow-matching-', 'lcm-', 'vq-'] },
+  { id: 'generation', name: '生成模型', prefixes: ['generative-svg-', 'diffusion-', 't2i-', 'perceptual-', 'vae-', 'flow-matching-', 'lcm-', 'vq-'] },
   { id: 'models', name: '大模型与多模态', prefixes: ['dpo-', 'attention-sink-', 'vlm-', 'multimodal-data-', 'siglip-', 'unified-', 'multimodal-loss-', 'representation-', 'mrope-'] },
   { id: 'agents', name: 'Agent', prefixes: ['harness-', 'tool-use-', 'computer-using-', 'mcp-', 'world-model-', 'agent-', 'autoresearch-'] },
   { id: 'vision', name: '3D 视觉', prefixes: ['vggt-', 'light-stage-', 'soulx-'] },

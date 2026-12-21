@@ -16,6 +16,8 @@ pageClass: page-articles
 
 ## AI & 技术
 
+- [当图像、视频甚至声音都退回纯文本代码，从 Unlimited-SVG、Qwen-SVG 到 StructSVG](./generative-svg-code-as-generation-interface.md) - *Dec 21, 2026* - 串讲十二月最新开源与发布的 Unlimited-SVG、Qwen-SVG 和 StructSVG，拆解 0.57B 稀疏 MoE 长代码解码、CSS 动态图层与 C-DCT 纯代码音频，以及 Tree-Graph 遮挡拓扑规划
+
 - [一步训练的时间都花在哪，从 profile 出发看十项吞吐优化](./training-step-throughput-four-kinds-of-waste.md) - *Dec 7, 2026* - 把一次约 30% 的步时优化拆开，逐项算清融合算子、FSDP 调度和动态打包代价函数各自对付的是哪一种浪费
 
 - [Diffusion Bridge 与 Schrödinger Bridge，当生成的起点可以不是纯高斯噪声](./diffusion-bridges-and-schrodinger-bridge.md) - *Dec 2, 2026* - 从 DDBM、布朗桥到动态最优传输，聊聊“分布 A 到分布 B”直接传输的数学直觉与端点边界

@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 280" width="100%">
+  <defs>
+    <style>
+      .paper { fill: #fbfcfd; stroke: #e2e8f0; stroke-width: 1.2; }
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.1; }
+      .box-b { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.2; }
+      .box-r { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.2; }
+      .box-g { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.2; }
+      .box-a { fill: #fffbeb; stroke: #d97706; stroke-width: 1.2; }
+      .title { font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif; font-size: 14.5px; font-weight: 600; fill: #0f172a; }
+      .h { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 12px; font-weight: 600; fill: #1e293b; }
+      .t { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; fill: #334155; }
+      .m { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 10px; fill: #64748b; }
+      .code { font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, monospace; font-size: 10px; fill: #1e293b; }
+      .b { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #1d4ed8; }
+      .r { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .g { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #15803d; }
+      .arr { stroke: #475569; stroke-width: 1.3; fill: none; marker-end: url(#arr-k); }
+    </style>
+    <marker id="arr-k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <radialGradient id="bird-fill" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#93c5fd"/>
+      <stop offset="55%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </radialGradient>
+  </defs>
+
+  <rect x="1" y="1" width="778" height="278" rx="10" class="paper"/>
+  <text x="24" y="30" class="title">显式 XML 几何树与离散像素网格在 10 倍局部放大下的差异</text>
+  <text x="24" y="46" class="m">整幅彩色插画仅 8.8 KB 源码，由分层语义标签、三次贝塞尔控制点与亚像素圆弧参数构成</text>
+
+  <!-- Left panel: XML DOM + Bezier code -->
+  <rect x="24" y="62" width="276" height="196" rx="6" class="box"/>
+  <text x="38" y="83" class="h">1. 结构化 SVG 代码树（8.8 KB）</text>
+  <rect x="36" y="94" width="252" height="114" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="44" y="111" class="code">&lt;svg viewBox="0 0 256 256"&gt;</text>
+  <text x="44" y="126" class="code" fill="#64748b">  &lt;g id="mailbox_box"&gt; ... &lt;/g&gt;</text>
+  <text x="44" y="141" class="code" fill="#1d4ed8">  &lt;g id="bird_body"&gt;</text>
+  <text x="44" y="156" class="code" fill="#1d4ed8">    &lt;path d="M128 64 C128 50 ..."/&gt;</text>
+  <text x="44" y="171" class="code" fill="#1d4ed8">  &lt;/g&gt;</text>
+  <text x="44" y="186" class="code" fill="#15803d">  &lt;circle cx="119.5" cy="52.5" r="0.6"/&gt;</text>
+  <text x="44" y="201" class="code">&lt;/svg&gt;</text>
+  <text x="38" y="228" class="t">每个部件带独立语义分组，局部改色或</text>
+  <text x="38" y="244" class="t">拉动控制点时不会波及周围图层</text>
+
+  <path d="M 306 160 L 330 160" class="arr"/>
+
+  <!-- Middle panel: Raster 10x zoom -->
+  <rect x="336" y="62" width="202" height="196" rx="6" class="box-r"/>
+  <text x="350" y="83" class="r">2. 位图 PNG 放大 10 倍</text>
+  <rect x="354" y="96" width="166" height="112" rx="4" fill="#ffffff" stroke="#fecaca"/>
+  <!-- Pixelated staircase blocks representing raster eye & beak -->
+  <g stroke="#e2e8f0" stroke-width="0.6">
+    <rect x="370" y="112" width="16" height="16" fill="#bfdbfe"/>
+    <rect x="386" y="112" width="16" height="16" fill="#60a5fa"/>
+    <rect x="402" y="112" width="16" height="16" fill="#3b82f6"/>
+    <rect x="418" y="112" width="16" height="16" fill="#3b82f6"/>
+    <rect x="434" y="112" width="16" height="16" fill="#93c5fd"/>
+
+    <rect x="370" y="128" width="16" height="16" fill="#60a5fa"/>
+    <rect x="386" y="128" width="16" height="16" fill="#3b82f6"/>
+    <rect x="402" y="128" width="16" height="16" fill="#1e293b"/>
+    <rect x="418" y="128" width="16" height="16" fill="#475569"/>
+    <rect x="434" y="128" width="16" height="16" fill="#3b82f6"/>
+    <rect x="450" y="128" width="16" height="16" fill="#fbbf24"/>
+
+    <rect x="370" y="144" width="16" height="16" fill="#3b82f6"/>
+    <rect x="386" y="144" width="16" height="16" fill="#3b82f6"/>
+    <rect x="402" y="144" width="16" height="16" fill="#334155"/>
+    <rect x="418" y="144" width="16" height="16" fill="#94a3b8"/>
+    <rect x="434" y="144" width="16" height="16" fill="#2563eb"/>
+    <rect x="450" y="144" width="16" height="16" fill="#f59e0b"/>
+    <rect x="466" y="144" width="16" height="16" fill="#fde68a"/>
+
+    <rect x="370" y="160" width="16" height="16" fill="#2563eb"/>
+    <rect x="386" y="160" width="16" height="16" fill="#2563eb"/>
+    <rect x="402" y="160" width="16" height="16" fill="#2563eb"/>
+    <rect x="418" y="160" width="16" height="16" fill="#2563eb"/>
+    <rect x="434" y="160" width="16" height="16" fill="#1d4ed8"/>
+    <rect x="450" y="160" width="16" height="16" fill="#d97706"/>
+
+    <rect x="386" y="176" width="16" height="16" fill="#1d4ed8"/>
+    <rect x="402" y="176" width="16" height="16" fill="#1d4ed8"/>
+    <rect x="418" y="176" width="16" height="16" fill="#1e40af"/>
+  </g>
+  <text x="350" y="228" class="t">采样死在固定网格上，轮廓呈阶梯锯齿</text>
+  <text x="350" y="244" class="m">r = 0.6 的眼部反光高光被邻近像素吞没</text>
+
+  <!-- Right panel: Vector 10x zoom -->
+  <rect x="554" y="62" width="202" height="196" rx="6" class="box-g"/>
+  <text x="568" y="83" class="g">3. 矢量 SVG 放大 10 倍</text>
+  <rect x="572" y="96" width="166" height="112" rx="4" fill="#ffffff" stroke="#bbf7d0"/>
+  <!-- True analytic vector curve rendering of bird head, beak, eye, and r=0.6 highlight -->
+  <path d="M 588 192 C 586 144, 608 112, 646 114 C 676 116, 694 136, 694 166 C 694 182, 686 194, 672 198 Z"
+        fill="url(#bird-fill)" stroke="#1e293b" stroke-width="2.4"/>
+  <!-- Analytic cubic Bezier control handles -->
+  <line x1="608" y1="112" x2="646" y2="114" stroke="#d97706" stroke-width="1" stroke-dasharray="2,2"/>
+  <circle cx="608" cy="112" r="2.8" fill="#ffffff" stroke="#d97706" stroke-width="1.3"/>
+  <!-- Crisp beak -->
+  <path d="M 691 142 L 724 153 L 692 164 Z" fill="#f59e0b" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Crisp eye & sub-pixel highlight -->
+  <circle cx="660" cy="145" r="11" fill="#1e293b"/>
+  <circle cx="664" cy="141.5" r="3.2" fill="#ffffff"/>
+  <text x="676" y="133" class="m" fill="#15803d">r = 0.6 高光</text>
+  <text x="568" y="228" class="t">渲染器按参数方程实时重算曲线边界</text>
+  <text x="568" y="244" class="m">任意倍率下边缘平滑，亚像素细节完整保留</text>
+</svg>

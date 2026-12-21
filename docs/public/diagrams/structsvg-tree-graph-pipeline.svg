@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 285" width="100%">
+  <defs>
+    <style>
+      .paper { fill: #fbfcfd; stroke: #e2e8f0; stroke-width: 1.2; }
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.1; }
+      .box-b { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.2; }
+      .box-r { fill: #fef2f2; stroke: #dc2626; stroke-width: 1.2; }
+      .box-g { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.2; }
+      .box-a { fill: #fffbeb; stroke: #d97706; stroke-width: 1.2; }
+      .box-p { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 1.2; }
+      .title { font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif; font-size: 14.5px; font-weight: 600; fill: #0f172a; }
+      .h { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11.5px; font-weight: 600; fill: #1e293b; }
+      .t { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 10.5px; fill: #334155; }
+      .m { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 9.8px; fill: #64748b; }
+      .b { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #1d4ed8; }
+      .r { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b91c1c; }
+      .g { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #15803d; }
+      .a { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b45309; }
+      .p { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #6d28d9; }
+      .arr { stroke: #475569; stroke-width: 1.3; fill: none; marker-end: url(#arr-k); }
+      .arr-r { stroke: #dc2626; stroke-width: 1.3; stroke-dasharray: 3,2; fill: none; marker-end: url(#arr-r); }
+    </style>
+    <marker id="arr-k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="778" height="283" rx="10" class="paper"/>
+  <text x="24" y="29" class="title">StructSVG 的 Tree-Graph 拓扑规划与双级渲染自修正回路</text>
+  <text x="24" y="45" class="m">SVG 没有 z-index 深度缓冲，后写的代码直接覆盖先写的代码，须先用有向约束图算出拓扑落笔顺序</text>
+
+  <!-- Stage 1: Tree-Graph Planning -->
+  <rect x="24" y="62" width="222" height="202" rx="6" class="box-g"/>
+  <text x="36" y="82" class="g">阶段 1  Tree-Graph 空间蓝图</text>
+  <rect x="36" y="92" width="198" height="62" rx="4" class="box"/>
+  <text x="46" y="109" class="h">语义零件树 + 归一化 BBox</text>
+  <text x="46" y="125" class="m">root → window_bg / windowsill</text>
+  <text x="46" y="140" class="m">     → cat / plant / pot (唯一 ID)</text>
+
+  <rect x="36" y="164" width="198" height="86" rx="4" class="box"/>
+  <text x="46" y="181" class="h">有向拓扑约束图 + Kahn 排序</text>
+  <text x="46" y="198" class="t">pot  OCCLUDES  plant (盆挡叶根)</text>
+  <text x="46" y="214" class="t">cat  ATTACHES_TO  windowsill</text>
+  <text x="46" y="233" class="g">导出无环顺序 1 窗 → 2 台 → 3 猫 → 4 叶 → 5 盆</text>
+
+  <path d="M 246 162 L 270 162" class="arr"/>
+
+  <!-- Stage 2: Part-Aligned Drafting -->
+  <rect x="274" y="62" width="214" height="202" rx="6" class="box-b"/>
+  <text x="286" y="82" class="b">阶段 2  按序起草与 ID 绑定</text>
+  <rect x="286" y="94" width="190" height="96" rx="4" class="box"/>
+  <text x="296" y="112" class="t">严格按拓扑序生成多份候选初稿</text>
+  <text x="296" y="130" class="b">1. &lt;g id="window_bg"&gt; ... &lt;/g&gt;</text>
+  <text x="296" y="146" class="b">2. &lt;g id="windowsill"&gt; ... &lt;/g&gt;</text>
+  <text x="296" y="162" class="b">3. &lt;g id="cat"&gt; ... &lt;/g&gt;</text>
+  <text x="296" y="178" class="b">4. &lt;g id="plant"&gt;  5. &lt;g id="pot"&gt;</text>
+  <text x="286" y="212" class="t">语义 ID 覆盖率由端到端微调的</text>
+  <text x="286" y="229" class="b">0.000 提升至 0.883</text>
+  <text x="286" y="247" class="m">天然拆成可独立拖拽的透明图层</text>
+
+  <path d="M 488 162 L 512 162" class="arr"/>
+
+  <!-- Stage 3: GateKeeper & Two-tier Refinement -->
+  <rect x="516" y="62" width="240" height="202" rx="6" class="box-a"/>
+  <text x="528" y="82" class="a">阶段 3  浏览器门控与分流精修</text>
+  <rect x="528" y="94" width="216" height="48" rx="4" class="box"/>
+  <text x="538" y="111" class="h">Playwright 渲染预检</text>
+  <text x="538" y="128" class="m">查包围盒偏移 (&gt; 30px) 与遮挡违例</text>
+
+  <rect x="528" y="150" width="216" height="46" rx="4" class="box-p"/>
+  <text x="538" y="167" class="p">Tier-1 局部微瑕 + 并行零件加细节</text>
+  <text x="538" y="184" class="m">TextGrad 原地修属性，单拎零件补纹理</text>
+
+  <rect x="528" y="204" width="216" height="48" rx="4" class="box-r"/>
+  <text x="538" y="221" class="r">Tier-2 遮挡画反或漏件 (带回滚保护)</text>
+  <text x="538" y="238" class="m">退回阶段 1 修拓扑图并重算落笔顺序</text>
+
+  <!-- Feedback loop arrow from Tier-2 back to Stage 1 -->
+  <path d="M 528 242 C 430 278, 300 278, 190 264" class="arr-r"/>
+</svg>

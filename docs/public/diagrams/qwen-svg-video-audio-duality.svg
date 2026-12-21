@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 310" width="100%">
+  <defs>
+    <style>
+      .paper { fill: #fbfcfd; stroke: #e2e8f0; stroke-width: 1.2; }
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.1; }
+      .box-b { fill: #eff6ff; stroke: #2563eb; stroke-width: 1.2; }
+      .box-g { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.2; }
+      .box-a { fill: #fffbeb; stroke: #d97706; stroke-width: 1.2; }
+      .box-p { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 1.2; }
+      .title { font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif; font-size: 14.5px; font-weight: 600; fill: #0f172a; }
+      .h { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11.5px; font-weight: 600; fill: #1e293b; }
+      .t { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 10.5px; fill: #334155; }
+      .m { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 9.8px; fill: #64748b; }
+      .code { font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, monospace; font-size: 9.8px; fill: #1e293b; }
+      .b { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #1d4ed8; }
+      .g { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #15803d; }
+      .a { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #b45309; }
+      .p { font-family: -apple-system, 'PingFang SC', sans-serif; font-size: 11px; font-weight: 600; fill: #6d28d9; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="778" height="308" rx="10" class="paper"/>
+  <text x="24" y="29" class="title">Qwen-SVG 的单文档动态原语，以及几何控制点与加窗余弦声波的局部对偶</text>
+  <text x="24" y="45" class="m">静态 &lt;path&gt; 锁死角色外观，时间轴上同步编排 CSS 运动关键帧、字幕显隐与 C-DCT 频域余弦参数</text>
+
+  <!-- Top half: CodeVideo two motion mechanisms -->
+  <rect x="24" y="60" width="356" height="106" rx="6" class="box-b"/>
+  <text x="38" y="80" class="b">CodeVideo 原语一 连续仿射插值与三维透视近似</text>
+  <text x="38" y="98" class="t">刚性部件挂载 @keyframes 平移、缩放与绕支点旋转</text>
+  <text x="38" y="114" class="code" fill="#1d4ed8">transform-origin: neck; rotate(-12deg);</text>
+  <text x="38" y="131" class="t">近景行驶分五段将 scale 由 1.0 放大至 2.16 拟出景深</text>
+  <text x="38" y="148" class="m">背景船图层写在铁链图层前，靠 DOM 顺序自动完成遮挡</text>
+
+  <rect x="398" y="60" width="358" height="106" rx="6" class="box-p"/>
+  <text x="412" y="80" class="p">CodeVideo 原语二 拓扑突变的离散阶跃切帧</text>
+  <text x="412" y="98" class="t">摊掌变托腮、眨眼等非刚性形变无法仅靠二维旋转得到</text>
+  <text x="412" y="114" class="code" fill="#6d28d9">animation: kf_pose 2s steps(1, end) both;</text>
+  <text x="412" y="131" class="t">预先写好新旧两套局部 &lt;g&gt; 路径，到时刻瞬间切换显隐</text>
+  <text x="412" y="148" class="m">关掉帧间线性过渡防止重影，柔性弯曲则插值贝塞尔控制点</text>
+
+  <!-- Bottom half: Mathematical Duality between Bezier curve and C-DCT audio -->
+  <rect x="24" y="180" width="356" height="112" rx="6" class="box-g"/>
+  <text x="38" y="200" class="g">CodeImage 局部几何基 (Bernstein 基函数)</text>
+  <text x="38" y="217" class="code">Q 0 -13 17 -10  →  Q 0 -19 17 -10</text>
+  <!-- Bezier curve before and after moving control point -->
+  <path d="M 60 266 Q 160 250 260 266" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4,3"/>
+  <path d="M 60 266 Q 160 222 260 266" fill="none" stroke="#16a34a" stroke-width="2.2"/>
+  <circle cx="60" cy="266" r="3" fill="#1e293b"/>
+  <circle cx="260" cy="266" r="3" fill="#1e293b"/>
+  <circle cx="160" cy="250" r="2.8" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <circle cx="160" cy="222" r="3.2" fill="#16a34a"/>
+  <line x1="160" y1="250" x2="160" y2="225" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="274" y="246" class="t">ΔC(u) = B₁,₂(u)ΔP₁</text>
+  <text x="274" y="264" class="m">只抬高局部弧顶</text>
+  <text x="38" y="283" class="m">首尾端点固定，修改单个控制点不会破坏相邻笔画轮廓</text>
+
+  <rect x="398" y="180" width="358" height="112" rx="6" class="box-a"/>
+  <text x="412" y="200" class="a">CodeAudio 局部声学基 (64 ms 重叠窗 C-DCT)</text>
+  <text x="412" y="217" class="code">bins="27:-3"  →  bins="27:-6" (429.7 Hz)</text>
+  <!-- Cosine wave 1x vs 4x amplitude -->
+  <line x1="420" y1="248" x2="626" y2="248" stroke="#e2e8f0" stroke-width="1"/>
+  <path d="M 420 248 Q 437 240 454 248 T 488 248 T 522 248 T 556 248 T 590 248 T 624 248"
+        fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <path d="M 420 248 Q 437 220 454 248 T 488 248 T 522 248 T 556 248 T 590 248 T 624 248"
+        fill="none" stroke="#d97706" stroke-width="2.1"/>
+  <text x="636" y="244" class="t">振幅按 (|q|/9)²</text>
+  <text x="636" y="262" class="a">恰好放大 4 倍</text>
+  <text x="412" y="283" class="m">32 ms 帧移消除接缝爆音，配 11 频带底噪由纯 JS 解码发声</text>
+</svg>
