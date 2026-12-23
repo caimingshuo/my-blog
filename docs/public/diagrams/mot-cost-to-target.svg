@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 392" role="img" aria-labelledby="title desc">
+<title id="title">达到各自目标时，MoT 用掉多少 Dense 预算</title>
+<desc id="desc">Chameleon 设置的验证损失对应百分之五十五点八的训练计算量。另一组 256 卡实验中图像与文本训练损失对应百分之四十七点二和七十五点六的时间。</desc>
+<rect width="760" height="392" rx="18" fill="#f8f9fc"/>
+<style>text{font:16px 'PingFang SC','Noto Sans CJK SC',sans-serif;fill:#1f2b45}.t{font-weight:bold;font-size:18px}.n{font:bold 18px Arial}.s{font:14px Arial,sans-serif;fill:#52617c}.track{fill:#e5eaf2}</style>
+<text x="30" y="41" class="t">达到同一目标所需预算</text><text x="730" y="41" text-anchor="end">每行的 Dense 基线 = 100%</text>
+<path d="M30 62H730M30 196H730" stroke="#ced6e4"/>
+<text x="30" y="96" class="t" fill="#324ea4">训练计算量</text><text x="730" y="96" text-anchor="end" class="s">Chameleon 7B　/　Fig. 5</text>
+<text x="30" y="151">图文验证损失</text>
+<rect x="184" y="129" width="540" height="30" rx="5" class="track"/><rect x="184" y="129" width="301.32" height="30" rx="5" fill="#4668bf"/>
+<text x="497.32" y="151" class="n">55.8%</text>
+<text x="30" y="230" class="t">实际训练时间</text><text x="730" y="230" text-anchor="end" class="s">Chameleon　/　256 GPUs　/　Fig. 19</text>
+<text x="30" y="284">图像训练损失</text>
+<rect x="184" y="262" width="540" height="30" rx="5" class="track"/><rect x="184" y="262" width="254.88" height="30" rx="5" fill="#bc5b26"/>
+<text x="451" y="284" class="n">47.2%</text>
+<text x="30" y="344">文本训练损失</text>
+<rect x="184" y="322" width="540" height="30" rx="5" class="track"/><rect x="184" y="322" width="408.24" height="30" rx="5" fill="#bc5b26"/>
+<text x="604" y="344" class="n">75.6%</text>
+</svg>

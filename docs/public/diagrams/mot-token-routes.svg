@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 490" role="img" aria-labelledby="title desc">
+<title id="title">一层 MoT 中四个 token 的路径</title>
+<desc id="desc">文字与图块分别投影，两组 QKV 按原位放回一起做注意力，结果依查询位置分流。</desc>
+<defs>
+ <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10" fill="#586780"/></marker>
+ <style>
+ text{font:16px 'PingFang SC','Noto Sans CJK SC',sans-serif;fill:#1e2841;text-anchor:middle}
+ .tag{font:bold 14px Arial;letter-spacing:2px;fill:#596681}
+ .a{fill:#e4ecff;stroke:#91aaeb}.b{fill:#ffedda;stroke:#e7b17e}
+ .ta{fill:#284b9a;font-weight:600}.tb{fill:#974309;font-weight:600}
+ .flow{fill:none;stroke:#586780;stroke-width:1.8;marker-end:url(#tip)}
+ .big{font-size:19px;font-weight:bold}
+ </style>
+</defs>
+<rect width="760" height="490" rx="18" fill="#f8f9fc"/>
+<text x="380" y="30" class="tag">01　 /　 MIXTURE OF TRANSFORMERS</text>
+<g class="a"><rect x="49" y="51" width="142" height="40" rx="8"/><rect x="207" y="51" width="142" height="40" rx="8"/></g>
+<g class="b"><rect x="411" y="51" width="142" height="40" rx="8"/><rect x="569" y="51" width="142" height="40" rx="8"/></g>
+<text x="120" y="77" class="ta">画</text><text x="278" y="77" class="ta">红色</text>
+<text x="482" y="77" class="tb">图块 A</text><text x="640" y="77" class="tb">图块 B</text>
+<path class="flow" d="M199 96V120"/><path class="flow" d="M561 96V120"/>
+<rect x="49" y="126" width="300" height="54" rx="9" class="a"/>
+<rect x="411" y="126" width="300" height="54" rx="9" class="b"/>
+<text x="199" y="160" class="ta">文字分支　Norm → Q、K、V</text>
+<text x="561" y="160" class="tb">图像分支　Norm → Q、K、V</text>
+<path class="flow" d="M199 184V211"/><path class="flow" d="M561 184V211"/>
+<rect x="49" y="218" width="662" height="112" rx="12" fill="#fff" stroke="#a4adbf"/>
+<text x="380" y="248" class="big">联合注意力</text>
+<text x="380" y="276">在原序列位置计算分数，按可见范围逐行做 softmax</text>
+<text x="380" y="308"><tspan class="tb">图块 A 的 Q</tspan>　×　[ <tspan class="ta">K 画　 K 红色</tspan>　 <tspan class="tb">K 图块 A　 K 图块 B</tspan> ] ᵀ</text>
+<path class="flow" d="M199 333V360"/><path class="flow" d="M561 333V360"/>
+<rect x="49" y="366" width="300" height="54" rx="9" class="a"/>
+<rect x="411" y="366" width="300" height="54" rx="9" class="b"/>
+<text x="199" y="400" class="ta">文字输出投影与 FFN</text><text x="561" y="400" class="tb">图像输出投影与 FFN</text>
+<text x="380" y="460" style="fill:#55647d;font-size:15px">按查询位置选择输出分支　·　省略残差、位置编码及第二次归一化</text>
+</svg>
