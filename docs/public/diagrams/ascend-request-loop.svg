@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 496" role="img" aria-labelledby="t d">
+  <title id="t">一轮推理的执行路径与 AscendStore 的保存路径</title>
+  <desc id="d">vLLM 调度器把一轮的计划交给执行器。昇腾工作进程运行模型，采样结果回到调度器。开启外部缓存时，工作进程可将 KV 写入池中，按保存结果构造事件。</desc>
+  <defs>
+    <style>
+      text{font:18px 'PingFang SC','Noto Sans CJK SC',sans-serif;fill:#29385b;text-anchor:middle}
+      .h{font:600 20px 'PingFang SC','Noto Sans CJK SC',sans-serif}
+      .tiny{font:600 15px ui-monospace,monospace;letter-spacing:1.6px;text-anchor:start;fill:#536484}
+      .detail{font-size:16px;fill:#476080}.label{font-size:16px;fill:#2a5694}
+      .wire{fill:none;stroke:#4977b4;stroke-width:2.5;marker-end:url(#arrow)}
+      .save{fill:none;stroke:#14816c;stroke-width:2.5;marker-end:url(#cache)}
+      .g{fill:#12614f}.node{fill:#e4edff;stroke:#91b3e4}.end{fill:#ddf3ed;stroke:#86c7b6}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#4977b4"/></marker>
+    <marker id="cache" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#14816c"/></marker>
+  </defs>
+  <rect width="640" height="496" rx="20" fill="#f8f9fc"/>
+  <text x="24" y="35" class="tiny">01   MODEL EXECUTION</text>
+  <rect x="24" y="56" width="226" height="83" rx="13" class="node"/>
+  <text x="137" y="89" class="h">vLLM 调度器</text>
+  <text x="137" y="118" class="detail">选请求，分配位置</text>
+  <path class="wire" d="M250 99H386"/>
+  <text x="320" y="85" class="label">本轮计划</text>
+  <rect x="390" y="56" width="226" height="83" rx="13" class="node"/>
+  <text x="503" y="89" class="h">Executor</text>
+  <text x="503" y="118" class="detail">分派给工作进程</text>
+  <path class="wire" d="M503 139V184"/>
+  <rect x="390" y="188" width="226" height="83" rx="13" class="node"/>
+  <text x="503" y="221" class="h">NPUModelRunner</text>
+  <text x="503" y="250" class="detail">组织昇腾上的计算</text>
+  <path class="wire" d="M390 230H254"/>
+  <text x="320" y="216" class="label">采样结果</text>
+  <rect x="24" y="188" width="226" height="83" rx="13" class="node"/>
+  <text x="137" y="221" class="h">更新请求</text>
+  <text x="137" y="250" class="detail">确认输出和计算进度</text>
+  <path class="wire" d="M86 188V143"/>
+  <text x="155" y="169" class="label">下一轮</text>
+  <path d="M24 303H441" stroke="#c9d4e4" stroke-dasharray="4 5"/>
+  <text x="24" y="341" class="tiny g">02   ASCENDSTORE</text>
+  <text x="24" y="370" class="detail g" style="text-anchor:start">可选的外部 KV 保存路径</text>
+  <path class="save" d="M503 271V388"/>
+  <text x="557" y="324" class="detail g">按计划</text>
+  <text x="557" y="347" class="detail g">写 KV</text>
+  <rect x="390" y="392" width="226" height="82" rx="13" class="end"/>
+  <text x="503" y="425" class="h g">保存到缓存池</text>
+  <text x="503" y="454" class="detail g">内容是 K、V 张量</text>
+  <path class="save" d="M390 434H254"/>
+  <text class="detail g" x="320" y="419">写入成功后</text>
+  <rect x="24" y="392" width="226" height="82" rx="13" class="end"/>
+  <text x="137" y="425" class="h g">BlockStored</text>
+  <text x="137" y="454" class="detail g">描述块和 token ID</text>
+</svg>

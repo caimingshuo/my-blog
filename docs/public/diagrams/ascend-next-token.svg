@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 350" role="img" aria-labelledby="t d">
+  <title id="t">一个 token 在两轮推理里的两种身份</title>
+  <desc id="d">第一轮读入春天来，得到这三个位置的 KV，预测了。第二轮复用前三个位置的 KV，读入了，预测句号。</desc>
+  <defs>
+    <style>
+      text {font: 18px 'PingFang SC','Noto Sans CJK SC',sans-serif; fill:#222b43}
+      .label {font: 600 16px 'PingFang SC','Noto Sans CJK SC',sans-serif;fill:#435171}
+      .char {font: 600 28px 'PingFang SC','Noto Sans CJK SC',sans-serif;text-anchor:middle}
+      .number {font: 600 15px ui-monospace,monospace;letter-spacing:1px;fill:#526682}
+      .ink {fill:#244e92}.amber {fill:#8f4909}.muted{fill:#62738d}
+      .cell {fill:#e3edff; stroke:#a5bfec}.out {fill:#ffebca;stroke:#e9b36f}
+      .old {fill:#edf1f6;stroke:#cbd3e0}.center{text-anchor:middle}
+    </style>
+    <marker id="step" viewBox="0 0 10 10" refX="8.8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path fill="#bc742b" d="M0 0 10 5 0 10Z"/>
+    </marker>
+  </defs>
+  <rect width="640" height="350" rx="20" fill="#f8f9fc"/>
+  <text x="27" y="36" class="number">01   PREFILL</text>
+  <text x="612" y="36" class="label" text-anchor="end">已知 4 个 token · 有效 KV 覆盖 3 个</text>
+  <g transform="translate(26 56)">
+    <rect width="96" height="60" rx="11" class="cell"/><rect x="108" width="96" height="60" rx="11" class="cell"/>
+    <rect x="216" width="96" height="60" rx="11" class="cell"/><rect x="358" width="96" height="60" rx="11" class="out"/>
+    <text class="char ink" x="48" y="40">春</text><text class="char ink" x="156" y="40">天</text><text class="char ink" x="264" y="40">来</text>
+    <path d="M322 30H347" stroke="#bc742b" stroke-width="2.6" marker-end="url(#step)"/>
+    <text class="char amber" x="406" y="40">了</text>
+    <path d="M1 71V77H311V71" fill="none" stroke="#8eacdc" stroke-width="2"/>
+    <text class="center ink" x="156" y="103">写入三个位置的 K 和 V</text>
+    <text class="amber" x="471" y="27">刚采样</text><text class="amber" x="471" y="51">还没算 KV</text>
+  </g>
+  <path d="M432 120V222" fill="none" stroke="#bc742b" stroke-dasharray="5 5" stroke-width="2.5" marker-end="url(#step)"/>
+  <text class="label amber" x="449" y="175">下一轮的输入</text>
+  <path d="M26 182H384" stroke="#d8dfeb" stroke-width="1.5"/>
+  <text class="number" x="27" y="209">02   DECODE</text>
+  <g transform="translate(26 230)">
+    <rect width="312" height="60" rx="11" class="old"/>
+    <text x="156" y="37" class="center muted">复用「春」「天」「来」的 KV</text>
+    <path d="M322 30H347" stroke="#99acc8" stroke-width="2.4" stroke-dasharray="4 4"/>
+    <rect x="358" width="96" height="60" rx="11" class="cell"/>
+    <text class="char ink" x="406" y="40">了</text>
+    <path d="M464 30H488" stroke="#bc742b" stroke-width="2.6" marker-end="url(#step)"/>
+    <rect x="496" width="92" height="60" rx="11" class="out"/>
+    <text class="char amber" x="548" y="33">。</text>
+    <path d="M1 71V77H453V71" fill="none" stroke="#8eacdc" stroke-width="2"/>
+    <text class="center ink" x="227" y="103">已有四个位置的 KV</text>
+    <text class="center amber" x="542" y="103">刚采样</text>
+  </g>
+</svg>

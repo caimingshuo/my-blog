@@ -16,6 +16,8 @@ pageClass: page-articles
 
 ## AI & 技术
 
+- [vLLM-Ascend 入门，为什么有了 48 个 token，却只有 47 个位置的 KV？](./vllm-ascend-first-request-kv-cache.md) - *Dec 24, 2026* - 从 910B3 上的第一条请求读到 AscendStore，动手回放四组推测解码，找出一个 16 个位置的缓存块为什么发出了空事件
+
 - [MoT 拆开了图文参数，画图时怎么读到「红色」？](./unified-mot-joint-attention.md) - *Dec 23, 2026* - 用四个 token 动手验证跨模态注意力和梯度回传，对照 BAGEL 源码与 MoE 消融，算清训练 FLOPs 和实际耗时的区别
 
 - [当图像、视频甚至声音都退回纯文本代码，从 Unlimited-SVG、Qwen-SVG 到 StructSVG](./generative-svg-code-as-generation-interface.md) - *Dec 21, 2026* - 串讲十二月最新开源与发布的 Unlimited-SVG、Qwen-SVG 和 StructSVG，拆解 0.57B 稀疏 MoE 长代码解码、CSS 动态图层与 C-DCT 纯代码音频，以及 Tree-Graph 遮挡拓扑规划
