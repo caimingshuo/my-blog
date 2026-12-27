@@ -10,6 +10,10 @@ const pieces = [['1', '234'], ['12', '34'], ['123', '4'], ['1', '2', '3', '4']]
 const standard = pieces[2]
 const option = ref(1)
 const sample = computed(() => pieces[option.value])
+const digitsAsBytes = ref(false)
+function display(digit: string) {
+  return digitsAsBytes.value ? digit.charCodeAt(0).toString(16) : digit
+}
 const rows = computed(() => [sample.value, standard])
 const sameLength = computed(() => sample.value.length === standard.length)
 const mismatch = computed(() => sample.value.findIndex((piece, i) => piece !== standard[i]))
@@ -27,6 +31,10 @@ const explanation = computed(() => {
       <button v-for="(tokens, i) in pieces" :key="i" type="button"
         :aria-pressed="option === i" @click="option = i">{{ tokens.join(' | ') }}</button>
     </div>
+    <label class="byte-mode">
+      <input v-model="digitsAsBytes" type="checkbox" />
+      显示每个数字的 UTF-8 字节（十六进制）
+    </label>
     <div v-for="(row, i) in rows" :key="i" class="track">
       <div class="legend">
         <span>{{ i ? '整段文字重新编码' : '保留采样 ID' }}</span>
@@ -35,7 +43,7 @@ const explanation = computed(() => {
       <div class="blocks" :class="{ canonical: i }">
         <div v-for="p in row" :key="p" class="segment" :style="{ gridColumn: 'span ' + p.length }">
           <span class="digits">
-            <span v-for="digit in p" :key="digit">{{ digit }}</span>
+            <span v-for="digit in p" :key="digit">{{ display(digit) }}</span>
           </span>
           <span class="number">ID {{ ids[p] }}</span>
         </div>
@@ -79,7 +87,10 @@ const explanation = computed(() => {
   border-color: var(--accent);
 }
 .controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
-.track { margin-top: 20px }
+.byte-mode { display: flex; gap: 6px; align-items: center; margin-top: 14px; font-size: 12px; cursor: pointer }
+.byte-mode input { flex: none; accent-color: var(--accent) }
+.byte-mode input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.track { margin-top: 16px }
 .legend { display: flex; justify-content: space-between; color: var(--dim); font-size: 13px; margin-bottom: 7px }
 .blocks { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; --tint: var(--accent) }
 .canonical { --tint: var(--ink) }

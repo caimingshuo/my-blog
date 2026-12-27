@@ -21,6 +21,7 @@ function reset() {
 
 const d = 4096
 const ridge = computed(() => tflops.value / bandwidth.value)
+const crossRows = computed(() => Math.ceil(ridge.value * d / (d - 2 * ridge.value)))
 // Both axes cover 2^-1 to 2^10. P is in TFLOP/s and H in TB/s.
 const x = (v: number) => 36 + (Math.log2(v) + 1) * 28
 const y = (v: number) => 170 - (Math.log2(v) + 1) * 14
@@ -77,15 +78,16 @@ function fmt(n: number) {
         <div>{{ p.ai.toFixed(2) }} FLOP/byte</div>
       </div>
     </div>
+    <div class="note" aria-live="polite">Q 投影需要合并到 <b>{{ crossRows }} 行</b> 才能达到当前拐点。历史长度 {{ history }} 时，{{ rows }} 条请求共需读旧 KV <b>{{ (points[1].memory * 36 / 1024).toFixed(3) }} GiB</b>（36 层合计）。</div>
     <div class="note">大字为各项时间下界。Q 投影适用于两组请求，历史 KV 只计 Decode 读旧位置和对应乘加。未计当前步注意力、其他算子和调度。</div>
   </section>
 </template>
 
 <style scoped>
 .roof {
-  --ink: var(--read-ink, #f5f4ff);
-  --accent: var(--read-accent, #cbb2ff);
-  --muted: var(--read-faint, #c9c8d4);
+  --ink: var(--read-ink, var(--vp-c-text-1));
+  --accent: var(--read-accent, var(--vp-c-brand-1));
+  --muted: var(--read-faint, var(--vp-c-text-2));
   --hair: color-mix(in srgb, var(--ink) 15%, transparent);
   margin: 28px 0; padding: clamp(12px, 3vw, 22px);
   color: var(--ink); background: color-mix(in srgb, var(--accent) 5%, transparent);
@@ -116,7 +118,9 @@ function fmt(n: number) {
 .metrics > div { padding-top: 10px; border-top: 2px solid var(--dot) }
 .metrics b { color: var(--dot) }
 .limit { font-size: 1.42em; font-weight: 650; margin: 4px 0; color: var(--ink) }
-.note { margin-top: 14px }
+.note { margin-top: 12px }
+.note b { color: var(--ink) }
+.plot-head { flex-wrap:wrap }
 @media (max-width: 520px) {
   .roof { font-size: 12px }
   .setting { gap: 3px }

@@ -22,6 +22,35 @@
 
 两层也可以合在一个界面里。平台可能直接把命令交给已有集群的 [Ray Jobs API](https://docs.ray.io/en/latest/cluster/running-applications/job-submission/index.html)，也可能先通过 [Slurm 划出节点再启动 Ray](https://docs.ray.io/en/latest/cluster/vms/user-guides/community/slurm.html)。判断自己处在哪种环境，我会去找启动命令和连接的集群地址。仅凭网页上有个「提交 Job」按钮，看不出底下跑了什么。
 
+### 两张卡都空着，为什么还在等
+
+把平台分给我的资源改成两台机器。每台有两张卡，已经各跑了一个单卡 Actor。仪表盘上明明还空两张。我把模型换大，把一个新 Actor 的 `num_gpus` 写成 2，它却迟迟起不来。
+
+设第 $j$ 台机器还有 $g_j$ 张卡。忽略 CPU 和其他约束，两个可以分开摆的单卡进程只需满足 $\sum_j g_j\ge 2$。一个双卡进程得满足 $\max_j g_j\ge 2$。在 $(1,1)$ 上，两道题就有了不同的答案。Ray 的 [GPU 数量是逻辑调度资源](https://docs.ray.io/en/latest/core/scheduling/resources.html)，单个 Actor 的进程只能落在一台机器上。模型怎么切到两张卡，还得看进程里的代码。
+
+<RayPlacementLab />
+
+如果必须凑齐两个单卡进程才能开工，可以把各自需要的资源写成两个 bundle，申请一个 [placement group](https://docs.ray.io/en/latest/core/scheduling/placement-group.html)。初次预留时，两份一起拿到，或者一起等。把图切到「各空一张」，依次试 `PACK` 和 `STRICT_PACK`。只多了一个单词，就把「尽量靠在一起」变成了硬约束。
+
+```python
+from ray.util.placement_group import placement_group
+from ray.util.scheduling_strategies import PlacementGroupSchedulingStrategy
+
+# 已连接集群，GpuEvaluator 是每个实例用 1 CPU、1 GPU 的远程类
+pg = placement_group([{"CPU": 1, "GPU": 1} for _ in range(2)], strategy="PACK")
+ray.get(pg.ready(), timeout=30)
+workers = [
+    GpuEvaluator.options(
+        scheduling_strategy=PlacementGroupSchedulingStrategy(
+            placement_group=pg, placement_group_bundle_index=i
+        )
+    ).remote()
+    for i in range(2)
+]
+```
+
+这里容易漏掉第二步。`pg.ready()` 只告诉我资源预留好了。要让两个实例用上这两份预留，得在创建时指定调度策略。若等待超时后决定放弃，记得调用 `ray.util.remove_placement_group(pg)` 取消申请。已经在用的组要等工作结束再删，删除会终止组内的任务和 Actor。
+
 ## 同样六份视频，空等了几分钟
 
 给六份评测各写一个假想耗时。每份只需一张卡，模型已经加载完，先忽略读盘、进程启动和任务交接的开销。
@@ -30,13 +59,13 @@
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 用时（分钟） | 6 | 1 | 1 | 5 | 2 | 3 |
 
-每次取两份，等这一批都结束再取下一批。A 和 B 用 6 分钟，C 和 D 用 5 分钟，E 和 F 用 3 分钟。合计 14 分钟。B 在第一分钟就结束了，它那张卡接下来空等了足足 5 分钟。
+先用两张卡。每次取两份，等这一批都结束再取下一批。A 和 B 用 6 分钟，C 和 D 用 5 分钟，E 和 F 用 3 分钟。合计 14 分钟。B 在第一分钟就结束了，它那张卡接下来空等了足足 5 分钟。
 
 换一条简单的规则。B 一结束就接 C，C 一结束就接 D。第 6 分钟 A 结束，接 E。第 7 分钟 D 结束，接 F。最后收工的时间变成第 10 分钟。
 
 <RayDispatchLab />
 
-为什么两种排法省了 4 分钟，图上却少了 8 卡分的空闲？一张卡工作一分钟就是一个卡分。六份视频一共需要 $6+1+1+5+2+3=18$ 卡分。整批等齐时，两张卡一共占了 $2\times14=28$ 卡分。换成随时补位后，只占了 $2\times10=20$ 卡分。工作量没变，两张卡都可以早 4 分钟归还。
+为什么从第一排换到第二排省了 4 分钟，图上却少了 8 卡分的空闲？一张卡工作一分钟就是一个卡分。六份视频一共需要 $6+1+1+5+2+3=18$ 卡分。整批等齐时，两张卡一共占了 $2\times14=28$ 卡分。换成随时补位后，只占了 $2\times10=20$ 卡分。工作量没变，两张卡都可以早 4 分钟归还。
 
 把 A 调回 6，试着从三张卡加到四张。补位那条时间线仍停在第 6 分钟。只要 A 不能再拆，谁也没法让它在第 6 分钟前结束。对 $n$ 张同速卡、每份独占一张卡的这类独立任务，完工时间有个简单的下界。
 
@@ -46,13 +75,31 @@ $$
 
 两张卡时下界是 9 分钟。真能做到吗？把 A、F 给第一张，B、C、D、E 给第二张，两边正好各 9 分钟。图里的补位策略按输入顺序拿任务，事先不知道时长，所以多花了一分钟。**动态补位能少等一些，并不保证排得最优。** 平台的作业数组或普通进程池同样可以实现这种补位，图里的差值来自排队规则。
 
+### 不知道耗时，这个简单策略最坏能差多少
+
+图里的第三排把六份视频逐一分给 $n$ 张卡，最多试 $4^6=4096$ 种归属。假定所有输入一开始就就绪，没有依赖，也不能中断或迁移。同一张卡上，任务先后不影响它的总负载。于是枚举归属就够了，没必要再枚举每张卡内部的排列。
+
+把 A 拖到 1，保留两张卡。总工作量降到 13 卡分，下界是 6.5 分钟。每个任务的时长都是整数，任意一张卡上的工作量也一定是整数。图中最短时间只能到 7。这里的半分钟说明了**下界和可行排法之间还有距离**。
+
+任务多到没法穷举，仍然能给第二排一个保证。盯住最后结束的那份工作，设它的时长为 $p$，在第 $s$ 分钟开工。它开始之前，队列里至少还有它自己等着。如果有卡空下来，它或排在它前面的任务会立刻补上。所以在 $[0,s)$ 内，所有卡都在工作。记总工作量为 $W$，就有 $ns\le W-p$。代回完工时间，得到
+
+$$
+T_{\text{补位}}=s+p
+\le \frac{W}{n}+\left(1-\frac1n\right)p
+\le \left(2-\frac1n\right)T^* .
+$$
+
+最后一步用了两个下界，最优时间 $T^*$ 既不小于平均工作量，也不小于这份工作的时长。两张卡时，最坏的 1.5 倍真能碰到。按 1、1、2 的顺序派活，前两份各占一张卡，长任务第 1 分钟才开始，第 3 分钟收工。提前知道时长的话，让两份短活排在同一张卡上，只要 2 分钟。
+
+这个证明最值得记住的是「前面每张卡都在工作」那一句。若视频还在从远端拉取，或者必须等前一个工具返回才能知道下一步做什么，队列就可能暂时见底。那段空闲时间没有被上式计入。
+
 ## 一次调用要留下什么
 
 如果评测只需要读一个文件，算出帧数，返回整数，写成普通函数就够了。加上 `@ray.remote` 后，每调用一次 `count_frames.remote(path)`，就提交了一个 Task。和[早期用 MapReduce 做词频统计](https://www.bilibili.com/video/BV1rf4y1m7uz/)时的分工类似，先并行拿到每个文件的局部统计，再把它们加起来就有了总帧数。调用 `.remote()` 时先拿到的是结果的引用 `ObjectRef`。在别的进程做解码时，主程序可以继续发下一份。
 
 可我要是拿一个几 GB 的模型看视频，每算一份都重新读权重就很浪费。更合适的写法是把模型放在一个类的 `__init__` 里，反复调用同一个实例的 `run` 方法。Ray 把这种有自己进程、能在两次调用间保留状态的对象叫作 Actor。这里的 Actor 就是一个常驻的 Python 对象，和强化学习里输出动作概率的策略模型恰好同名。
 
-下面这段代码让两张卡轮流干活。无论轮到谁，另一张都在等。
+我很容易顺手写出下面这个循环。两张卡轮流干活，无论轮到谁，另一张都在等。
 
 ```python
 # workers 是两个已经创建好的 Actor，jobs 是六份输入
@@ -118,6 +165,28 @@ if __name__ == "__main__":
 
 示例还故意保留了一个限制。某份评测抛异常，`ray.get` 会把异常带回主程序，循环就停了。真要跑一晚上的任务，我会给每份输入留一个稳定的 ID，把已完成的结果独立保存，再决定哪些失败值得重试。多机部署还要保证每个节点都能读到相同的输入和模型。
 
+## 解码结果有 128 MiB，该由谁拿回来
+
+刚才 `ray.get(ref)` 拿回来的是一个名字和一个计数。把流水线拆成解码、评测两步，情况就变了。假设节点甲解码，节点乙跑主程序。如果我只需要最后一个分数，主程序在哪一行必须看见所有帧？
+
+```python
+frames = decoder.decode.remote(path)       # 解码在甲
+# 写法一。把内容取回乙，重新发布为一个新对象
+copy_ref = ray.put(ray.get(frames))
+score = evaluator.run.remote(copy_ref)
+
+# 写法二。直接把原先的引用交给评测进程，二选一
+score = evaluator.run.remote(frames)
+```
+
+<RayTransferLab />
+
+图里每份输入独立，只消费一次。假设每个新对象最初仅在发布节点有副本，按原始字节传输，不计元数据、协议、压缩、重试和小分数。评测也在甲时，第一种写法让帧从甲去乙，再以新对象的身份回到甲。四份一共跨机 $4\times128\times2=1024$ MiB。第二种写法的帧留在甲。把评测搬到丙，后者也要传 512 MiB。这幅图统计的是**跨节点的大对象载荷**，不能据此推断吞吐恰好快几倍。[Ray 的反例](https://docs.ray.io/en/latest/core/patterns/unnecessary-ray-get.html)里也能看到这条绕路。
+
+还有一个隐蔽的取数点。若主程序只想知道哪些帧已经就绪，默认的 `ray.wait` 会等对象在本地可用。可以写成 `ray.wait(refs, num_returns=1, fetch_local=False)`，让它在对象已于集群某处可用时返回，接着把引用发给评测进程。前面的 CPU 脚本紧接着就要打印结果，在那里保留默认值很自然。
+
+下载 <a :href="withBase('/examples/ray_ref_probe.py')" download>可直接运行的参数检查脚本</a>，它用两个本地 CPU 和 128 KiB 的小对象来查传参语义。我得到 `[('bytes', 131072), ('ObjectRef', 131072)]`。第一项对应 `inspect_argument.remote(frames)`，Ray 在函数执行前解析顶层引用。第二项对应 `inspect_argument.remote([frames])`，函数收到的列表里还是引用，要自己决定何时取值。这个实验验证了[引用在参数中的位置](https://docs.ray.io/en/latest/core/objects/index.html)会改变调用行为。跨机流量还需要在多机上看网络计数器。
+
 ## 下一次提交 Job，我会先问哪一句
 
 如果两张卡各算一半 batch，每一步都要一起更新同一份模型，我会先考虑 [torchrun 和 DDP](https://docs.pytorch.org/docs/stable/elastic/run.html)。这时候两边的同步有算法上的理由，直接删掉等待会改变训练。若是六组互不依赖的消融，平台已经能批量排队、保存各自的日志，直接提交六个 Job 就很方便。
@@ -131,5 +200,8 @@ if __name__ == "__main__":
 [← Back to Articles](./)
 
 <script setup>
+import { withBase } from 'vitepress'
 import RayDispatchLab from '../.vitepress/theme/components/RayDispatchLab.vue'
+import RayPlacementLab from '../.vitepress/theme/components/RayPlacementLab.vue'
+import RayTransferLab from '../.vitepress/theme/components/RayTransferLab.vue'
 </script>

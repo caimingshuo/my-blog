@@ -18,6 +18,8 @@ const methods = computed(() => [
   name, advantage: a[0], first: a[0] / 8,
   total: a.reduce((sum, v, i) => sum + v * (answers.value[i] - .5) / 4, 0)
 })))
+// The first answer is fixed, so only three independent choices remain.
+const conditionalMass = [1, 3, 3, 1]
 const notes = [
   '第一份是唯一的正确回答。三个错误回答也会把正确选项的概率往上推。',
   '第一份分到的优势变小了，整组的梯度反而比只有一份答对时更大。',
@@ -71,7 +73,16 @@ const notes = [
           </span>
         </div>
       </div>
-      <div class="rl-note">{{ notes[count - 1] }}</div>
+      <div class="rl-note">
+        {{ notes[count - 1] }}
+        <div class="rl-conditional">首份固定答对，另外三份各有一半机会答对。</div>
+        <div class="rl-freq" aria-label="固定首份正确时总答对份数的概率">
+          <span v-for="(mass,i) in conditionalMass" :key="i" :class="{ chosen: i + 1 === count }">
+            {{ i + 1 }} 对
+            <b>{{ mass }} / 8</b>
+          </span>
+        </div>
+      </div>
     </div>
   </section>
 </template>
@@ -111,6 +122,11 @@ const notes = [
 .rl-header { margin-top: 16px; font-size: 12px; color: var(--muted); border-block: 1px solid var(--edge) }
 .rl-bar { border-radius: 5px; padding: 6px 0; background: linear-gradient(to right,color-mix(in srgb,var(--brand) 24%, transparent) var(--amount),color-mix(in srgb,var(--tone) 4%, transparent) var(--amount)) }
 .rl-note { border-top: 1px solid var(--edge); padding-top: 14px; margin-top: 5px }
+.rl-conditional { margin: 12px 0 6px }
+.rl-freq { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center; color: var(--tone); font-size: 12px }
+.rl-freq span { padding: 5px; border-radius: 7px; border: 1px solid var(--edge) }
+.rl-freq b { display: block }
+.rl-freq .chosen { background: color-mix(in srgb,var(--brand) 13%, transparent); border-color: var(--brand) }
 @container (max-width: 390px) {
   .rl-cards,.rl-row { gap: 4px }
   .rl-baseline .rl-card { font-size: 11px }

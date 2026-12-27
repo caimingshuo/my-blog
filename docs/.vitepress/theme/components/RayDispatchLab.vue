@@ -23,7 +23,38 @@ function schedule(barrier: boolean) {
   const end = Math.max(...free)
   return { label: barrier ? '整批等齐' : '空一张补一份', lanes, end, idle: end * n - busy.value }
 }
-const plans = computed(() => [schedule(true), schedule(false)])
+// Fixed assignment, no release times or precedence. There are at most 4^6 leaves.
+function optimal() {
+  const n = cards.value
+  const free: number[] = Array(n).fill(0)
+  const trial: Run[][] = Array.from({ length:n }, () => [])
+  let end = Infinity
+  let lanes: Run[][] = []
+  function visit(i: number) {
+    if (i === times.value.length) {
+      end = Math.max(...free)
+      lanes = trial.map(row => row.slice())
+      return
+    }
+    const seen = new Set<number>()
+    for (let w = 0; w < n; w++) {
+      const start = free[w]
+      const finish = start + times.value[i]
+      if (seen.has(start) || finish >= end) continue
+      seen.add(start)
+      trial[w].push({ name:names[i], start, end:finish, i })
+      free[w] = finish
+      visit(i+1)
+      free[w] = start
+      trial[w].pop()
+    }
+  }
+  visit(0)
+  return { label:'已知耗时的最优解', lanes, end, idle:end*n-busy.value }
+}
+const plans = computed(() => [schedule(true), schedule(false), optimal()])
+const floor = computed(() => Math.max(...times.value,busy.value/cards.value))
+const gap = computed(() => plans.value[1].end - plans.value[2].end)
 const scale = computed(() => Math.max(...plans.value.map(p => p.end)))
 const ticks = computed(() => {
   const labels = [0]
@@ -34,7 +65,7 @@ const saved = computed(() => plans.value[0].end - plans.value[1].end)
 </script>
 
 <template>
-  <section class="dispatch" aria-label="两种评测排队方式的时间线">
+  <section class="dispatch" aria-label="三种评测排队方式的时间线">
     <div class="controls">
       <div class="slots" role="group" aria-label="可用 GPU 数">
         <span>GPU 数</span>
@@ -46,7 +77,7 @@ const saved = computed(() => plans.value[0].end - plans.value[1].end)
         <b>{{ slow }} 分</b>
       </label>
     </div>
-    <div class="key">队列顺序固定，条块越长，耗时越久。斜纹表示空闲。</div>
+    <div class="key">前两排按 A 到 F 派发，第三排搜索最优分配。斜纹表示空闲。</div>
     <div v-for="p in plans" :key="p.label" class="plan">
       <div class="metrics"><strong>{{ p.label }}</strong><span>空闲 {{ p.idle }} 卡分</span><b>{{ p.end }} 分钟</b></div>
       <div v-for="(lane,k) in p.lanes" :key="k" class="track">
@@ -65,7 +96,8 @@ const saved = computed(() => plans.value[0].end - plans.value[1].end)
       </div>
     </div>
     <div class="verdict" aria-live="polite">
-      <span>总工作量 {{ busy }} 卡分，<b>{{ saved ? '补位早收工 ' + saved + ' 分钟' : '两种排法同时收工' }}</b>。</span>
+      <span>总工作量 {{ busy }} 卡分，<b>{{ saved ? '补位早收工 ' + saved + ' 分钟' : '两种在线排法同时收工' }}</b>。<br>
+        下界 {{ Number.isInteger(floor * 2) ? floor : busy + '/' + cards }} 分，补位与最优解{{ gap?'相差 '+gap+' 分钟':'一样快' }}。</span>
       <button type="button" @click="cards=2; slow=6">恢复示例</button>
     </div>
   </section>

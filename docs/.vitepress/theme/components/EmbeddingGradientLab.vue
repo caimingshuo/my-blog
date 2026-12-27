@@ -22,6 +22,10 @@ const rows = computed(() => {
   })
 })
 const vector = (v: number[]) => v.map(g => g === 0 ? '0' : g.toFixed(3)).join(', ')
+const sumRows = (path: 'output' | 'inputGrad') => [0, 1].map(i => {
+  const total = rows.value.reduce((sum, row) => sum + row[path][i], 0)
+  return Math.abs(total) < 1e-12 ? 0 : total
+})
 </script>
 
 <template>
@@ -60,6 +64,15 @@ const vector = (v: number[]) => v.map(g => g === 0 ? '0' : g.toFixed(3)).join(',
       {{ tied ? '两条路径的贡献相加。「帆」的分类梯度也写进了输入表。'
         : '输入表只收到查表梯度。「帆」的分类梯度留在独立的输出表里。' }}
     </div>
+    <details class="compare">
+      <summary>三行梯度相加，哪一列总是零？</summary>
+      <div>拖动上方滑块，再比较两列的总和。</div>
+      <div class="readout">
+        <span>分类贡献之和 <b>({{ vector(sumRows('output')) }})</b></span>
+        <span>输入表梯度之和 <b>({{ vector(sumRows('inputGrad')) }})</b></span>
+      </div>
+      <div>分类的三个系数加起来是三个概率之和减 1，恰好为零。即使共享了权重，最右列加总后也只剩「雨」的查表贡献。</div>
+    </details>
     <button class="reset" type="button" @click="tied = 0; score = 1">恢复初值</button>
   </section>
 </template>
@@ -97,6 +110,11 @@ const vector = (v: number[]) => v.map(g => g === 0 ? '0' : g.toFixed(3)).join(',
 .grid .vec {font:13px/1.4 ui-monospace,monospace;overflow-wrap:normal}
 .grid .result {background:var(--wash);color:var(--accent);font-weight:650}
 .note {font-size:13px;color:var(--dim)}
+.compare {padding:10px 12px;border-radius:9px;background:var(--wash);margin-top:14px;font-size:13px}
+.compare summary {cursor:pointer;font-weight:650}
+.compare summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.compare>div {margin-top:8px}
+.compare .readout b,.compare b {font-size:13px;color:var(--accent)}
 .readout {margin-bottom:8px;color:var(--read-ink)}
 .readout b {margin-left:3px;color:var(--accent);font-size:16px}
 .gradient-lab .reset {display:block;margin:10px 0 0 auto;padding:5px 12px;color:var(--accent);font-size:12px}

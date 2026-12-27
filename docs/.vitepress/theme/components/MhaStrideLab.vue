@@ -15,6 +15,8 @@ const storage = computed(() => mode.value === 2
   : Array.from({ length: 12 }, (_, i) => i))
 const expected = (i: number) => 4 * (i % 3) + 2 * Math.floor(i / 3)
 const first = (i: number) => storage.value[step(i)]
+const wanted = computed(() => storage.value.indexOf(expected(cell.value)))
+const misaligned = computed(() => [0, 1, 2, 3, 4, 5].filter(i => expected(i) !== first(i)).length)
 const source = computed(() => Math.floor(first(cell.value) / 4))
 const sourceHead = computed(() => (first(cell.value) / 2) % 2)
 const details = computed(() => {
@@ -33,7 +35,7 @@ const details = computed(() => {
         :aria-pressed="mode === i" @click="mode = i">{{ name }}</button>
     </div>
     <div class="legend">
-      <span>点选要读的位置</span>
+      <span>点选要读的位置 · {{ misaligned }} / 6 格错位</span>
       <span class="stride">stride · {{ [12, headStep, tokenStep, 1].join(' / ') }}</span>
     </div>
     <div class="matrix" role="group" aria-label="按头和词选择数据">
@@ -51,9 +53,14 @@ const details = computed(() => {
     </div>
     <div class="legend"><span>{{ mode === 2 ? '新存储' : '原存储' }}</span><span>上排是偏移，下排是值</span></div>
     <div class="memory">
-      <div v-for="(v, j) in storage" :key="j" :class="{selected: j === step(cell) || j === step(cell)+1}">
+      <div v-for="(v, j) in storage" :key="j"
+        :class="{selected: j === step(cell) || j === step(cell)+1, wanted: j === wanted || j === wanted+1}">
         <span>{{ j }}</span><b>{{ v }}</b>
       </div>
+    </div>
+    <div v-if="step(cell) !== wanted" class="seek">
+      <span>实读 {{ step(cell) }}、{{ step(cell)+1 }}</span>
+      <span>应读 {{ wanted }}、{{ wanted+1 }}</span>
     </div>
     <div class="result" aria-live="polite">
       <div class="calculation">
@@ -70,6 +77,7 @@ const details = computed(() => {
 
 <style scoped>
 .stride-lab {
+  --alert:color-mix(in srgb,#ed7341 62%,var(--read-ink,var(--vp-c-text-1)));
   --accent:var(--read-accent, #cbb2ff);
   --line:var(--read-hairline, #ffffff28);
   --dim:var(--read-faint, #c6bfcc);
@@ -88,14 +96,17 @@ const details = computed(() => {
 .matrix {display:grid;grid-template-columns:auto repeat(3,1fr);align-items:center;gap:6px;text-align:center}
 .matrix span {color:var(--dim);font-size:13px}
 .matrix span:nth-child(4n + 1) {padding-right:6px}
-.matrix button.wrong, .trace.wrong {color:#ffc3a1}
-.matrix button.wrong[aria-pressed=true] {border-color:#ffc3a1;background:#ff92521c}
+.matrix button.wrong, .trace.wrong {color:var(--alert)}
+.matrix button.wrong[aria-pressed=true] {border-color:var(--alert);background:#ff92521c}
 .memory {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;text-align:center}
 .memory span,.memory b {display:block;white-space:nowrap}
 .memory span {color:var(--dim);font-size:11px}
 .memory b {padding:7px 0;background:var(--wash);border-radius:4px}
-.memory .selected b {color:#171220;background:var(--accent)}
+.memory .wanted:not(.selected) b {box-shadow:inset 0 0 0 1.5px var(--alert);color:var(--alert)}
+.memory .selected b {color:var(--read-ink,var(--vp-c-text-1));background:color-mix(in srgb,var(--accent) 34%,transparent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .memory .selected span {color:var(--accent);font-weight:700}
+.seek {display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;color:var(--accent);font-size:12px;margin-top:7px}
+.seek span+span {color:var(--alert)}
 .result {padding-top:14px;border-top:1px solid var(--line);margin-top:18px}
 .trace {margin:10px 0 4px;font-weight:650}
 .trace span {padding-inline:5px;color:var(--dim)}

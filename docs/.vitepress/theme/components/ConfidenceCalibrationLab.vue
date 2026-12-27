@@ -3,21 +3,22 @@ import { computed, ref } from 'vue'
 
 const bins = ref(1)
 const threshold = ref(80)
+const uniform = ref(false)
 const groups = [
   { score: 55, right: 8 },
   { score: 65, right: 5 },
   { score: 85, right: 10 },
   { score: 95, right: 7 },
 ]
-const data = groups.flatMap(g => Array.from({ length: 10 }, (_, i) =>
-  ({ score: g.score, correct: Number(i < g.right) })
-))
+const data = computed(() => groups.flatMap(g => Array.from({ length: 10 }, (_, i) =>
+  ({ score: uniform.value ? 75 : g.score, correct: Number(i < g.right) })
+)))
 const buckets = computed(() => {
   const width = 100 / bins.value
   return Array.from({ length: bins.value }, (_, idx) => {
     const lower = idx * width
     const upper = lower + width
-    const members = data.filter(item => item.score > lower && item.score <= upper)
+    const members = data.value.filter(item => item.score > lower && item.score <= upper)
     const n = members.length
     if (!n) return { n, lower, upper, confidence: 0, accuracy: 0 }
     return { n, lower, upper,
@@ -27,8 +28,8 @@ const buckets = computed(() => {
   }).filter(b => b.n > 0)
 })
 const ece = computed(() => buckets.value.reduce(
-  (total, b) => total + Math.abs(b.accuracy - b.confidence) * b.n / data.length, 0))
-const selected = computed(() => data.filter(item => item.score >= threshold.value))
+  (total, b) => total + Math.abs(b.accuracy - b.confidence) * b.n / data.value.length, 0))
+const selected = computed(() => data.value.filter(item => item.score >= threshold.value))
 const right = computed(() => selected.value.reduce((s, p) => s + p.correct, 0))
 const ticks = [50, 60, 70, 80, 90, 100]
 const x = (v: number) => 40 + (v - 50) * 5.75
@@ -38,6 +39,13 @@ const y = (v: number) => 174 - (v - 50) * 3.1
 <template>
   <section class="confidence" aria-label="同一组二选一判断的置信度校准和筛图实验">
     <div class="row">
+      <b>置信度</b>
+      <div class="options" role="group" aria-label="按原分数或统一分数评估">
+        <button type="button" :aria-pressed="!uniform" @click="uniform=false">原分数</button>
+        <button type="button" :aria-pressed="uniform" @click="uniform=true">都报 75%</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px">
       <b>等宽分桶</b>
       <div class="options" role="group" aria-label="置信度分桶数">
         <button v-for="n in [1, 4, 10]" :key="n" type="button" :aria-pressed="bins === n"
@@ -79,17 +87,18 @@ const y = (v: number) => 174 - (v - 50) * 3.1
     <div class="stats" aria-live="polite">
       <div>自动采用<b>{{ selected.length }} / 40</b></div>
       <div>其中判错<b>{{ selected.length - right }} 张</b></div>
-      <div>其中正确率<b>{{ right * 100 / selected.length }}%</b></div>
+      <div>其中正确率<b>{{ selected.length ? right * 100 / selected.length + '%' : '无定义' }}</b></div>
     </div>
+    <div v-if="uniform" class="note">40 张都给 75%，门槛只能全收或全拒。没有样本过线时，正确率没有定义。</div>
     <div class="note">上图始终统计全部样本，展示二选一胜出概率所在的 50% 至 100%。下面只统计置信度达到门槛的判断。</div>
   </section>
 </template>
 
 <style scoped>
 .confidence {
-  --ink: var(--read-ink, #f5f4ff);
-  --accent: var(--read-accent, #cbb2ff);
-  --muted: var(--read-faint, #c9c8d4);
+  --ink: var(--read-ink, var(--vp-c-text-1));
+  --accent: var(--read-accent, var(--vp-c-brand-1));
+  --muted: var(--read-faint, var(--vp-c-text-2));
   --hair: color-mix(in srgb, var(--ink) 15%, transparent);
   margin: 28px 0; padding: clamp(12px, 3vw, 22px);
   color: var(--ink); background: color-mix(in srgb, var(--accent) 5%, transparent);

@@ -32,6 +32,15 @@ const marks = computed(() => {
   return items
 })
 const picked = computed(() => marks.value.find(m => m.id === answer.value)!)
+const pixels = computed(() => {
+  const hit = picked.value.hit
+  const total = goal.w * goal.h + picked.value.area - hit
+  return [
+    { label: '涂对', n: hit },
+    { label: '漏涂', n: goal.w * goal.h - hit },
+    { label: '多涂', n: picked.value.area - hit }
+  ].map(item => ({ ...item, percent: item.n * 100 / total }))
+})
 const best = computed(() => Math.max(...marks.value.map(m => m.iou)))
 const note = computed(() => {
   if (mode.value === 1) return '邮票还在图里，候选里却只有整张卡。只换一个编号，无法把它单独选出来。'
@@ -114,6 +123,13 @@ function changeCase(index: number) {
         <div>选中 IoU<b>{{ picked.iou.toFixed(3) }}</b></div>
         <div>最高 IoU<b>{{ best.toFixed(3) }}</b></div>
       </div>
+      <div class="union" aria-hidden="true">
+        <span v-for="p in pixels" :key="p.label" :style="{ width:p.percent+'%' }" />
+      </div>
+      <div class="pixel-key">
+        <span v-for="p in pixels" :key="p.label">{{ p.label }} {{ p.n }}</span>
+      </div>
+      <div class="pixel-hint">整条表示两块区域的并集。涂对的像素占比就是选中 IoU。</div>
       <div class="note">{{ note }}</div>
     </div>
   </section>
@@ -127,7 +143,8 @@ function changeCase(index: number) {
   font:14px/1.55 system-ui,sans-serif; font-variant-numeric:tabular-nums
 }
 .postal button {font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);border-radius:9px;min-height:40px;padding:6px}
-.postal button:focus-visible {outline:2px solid white;outline-offset:3px}
+.postal button:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.postal .mark:focus-visible {outline-color:white}
 .cases {display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:5px}
 .cases button[aria-pressed=true] {border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);font-weight:650}
 .question {text-align:center;margin:17px 0 12px;font-weight:600}
@@ -140,6 +157,13 @@ function changeCase(index: number) {
 .toolbar button {flex-shrink:0;color:var(--accent);padding-inline:10px}
 .results {border-top:1px solid var(--line);display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:5px;padding-top:12px;color:var(--dim);font-size:13px}
 .results b {display:block;font-size:16px;color:var(--accent);margin-top:3px}
+.union {display:flex;overflow:hidden;border-radius:6px;height:10px;margin-top:12px}
+.pixel-key {display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:space-between;margin:6px 0;font-size:12px}
+.pixel-key span::before {content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.union span,.pixel-key span::before {background:#4fb599}
+.union span:nth-child(2),.pixel-key span:nth-child(2)::before {background:#e99b5e}
+.union span:nth-child(3),.pixel-key span:nth-child(3)::before {background:#9e92da}
+.pixel-hint {font-size:12px;color:var(--dim)}
 .note {margin-top:12px;color:var(--dim);font-size:13px}
 @media(max-width:540px) {
   .postal,.toolbar,.results,.note {font-size:12px}

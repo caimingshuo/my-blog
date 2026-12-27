@@ -14,6 +14,11 @@ const mask = computed(() => [
 ])
 const total = computed(() => mask.value.reduce((sum, m, i) => sum + m * nll[i], 0))
 const count = computed(() => mask.value.reduce((sum, m) => sum + m, 0))
+const shares = computed(() => [
+  { who: '第一轮', n: mask.value[0] + mask.value[1] },
+  { who: '工具', n: mask.value[2] + mask.value[3] },
+  { who: '第二轮', n: mask.value[4] + mask.value[5] + mask.value[6] },
+])
 const notes = [
   '工具提供上下文。两轮生成都参与平均。',
   '分母多了两格。模型还得学着猜出工具的返回值。',
@@ -63,6 +68,12 @@ const hint = computed(() => {
         <span>平均负对数概率</span>
         <span>{{ total }} ÷ {{ count }} = <b>{{ (total/count).toFixed(2) }}</b></span>
       </div>
+      <div class="share" aria-label="各段分到的总权重">
+        <div v-for="s in shares" :key="s.who">
+          {{ s.who }} {{ s.n }}/{{ count }}
+          <div class="scale"><div :style="{ width: (s.n / count * 100) + '%' }"></div></div>
+        </div>
+      </div>
       <div class="explainer">{{ notes[mode] }}</div>
     </div>
   </section>
@@ -103,6 +114,9 @@ const hint = computed(() => {
 .arrow { margin: 0 12px; color: var(--accent) }
 .sum { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 18px }
 .sum b { font-size: 1.35em }
+.share { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 14px 0; font-size: 12px }
+.scale { border-radius: 4px; overflow: hidden; margin-top: 4px; background: var(--line) }
+.scale > div { height: 7px; background: var(--accent) }
 @container (max-width: 400px) {
   .modes { gap: 4px }
   .modes button { padding: 8px 6px; font-size: 12px }

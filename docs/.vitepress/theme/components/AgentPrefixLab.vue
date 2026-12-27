@@ -63,6 +63,10 @@ const result = computed(() => {
         {{ item.id }}<span v-if="i === 0 || i === 2" class="size">{{ shown(item.size) }}</span>
       </div>
     </div>
+    <div class="balance" aria-live="polite">
+      <span>旧前缀保留 <b>{{ (100 * result.read / 9216).toFixed(1) }}%</b></span>
+      <span>当前输入中读取 <b>{{ (100 * result.read / result.total).toFixed(1) }}%</b></span>
+    </div>
     <div class="key">A 工具 · B 系统 · C 旧消息 · D 新消息<span v-if="mode === 3"> · E 搜索结果</span></div>
     <div aria-live="polite">
       <div class="summary">
@@ -78,9 +82,9 @@ const result = computed(() => {
 
 <style scoped>
 .prefix {
-  --ink: var(--read-ink, #f5f4ff);
-  --accent: var(--read-accent, #cbb2ff);
-  --muted: var(--read-faint, #c9c8d4);
+  --ink: var(--read-ink, var(--vp-c-text-1));
+  --accent: var(--read-accent, var(--vp-c-brand-1));
+  --muted: var(--read-faint, var(--vp-c-text-2));
   --hair: color-mix(in srgb, var(--ink) 15%, transparent);
   margin: 28px 0; padding: clamp(12px, 3vw, 22px);
   color: var(--ink); background: color-mix(in srgb, var(--accent) 5%, transparent);
@@ -101,6 +105,8 @@ const result = computed(() => {
 .toggle { display: flex; align-items: center; gap: 7px; padding: 12px 0 2px; cursor: pointer }
 .toggle input { width: 16px; height: 16px; flex: none; appearance: auto; accent-color: var(--accent); cursor: pointer }
 .caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 18px 0 10px }
+.balance { display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-top:12px; color:var(--muted) }
+.balance b { color:var(--ink) }
 .caption span, .key { font-size: .93em; color: var(--muted) }
 .track { display: flex; align-items: stretch; gap: 3px }
 .old { --tone: var(--accent) }
