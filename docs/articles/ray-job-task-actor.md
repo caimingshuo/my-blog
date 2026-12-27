@@ -187,6 +187,65 @@ score = evaluator.run.remote(frames)
 
 下载 <a :href="withBase('/examples/ray_ref_probe.py')" download>可直接运行的参数检查脚本</a>，它用两个本地 CPU 和 128 KiB 的小对象来查传参语义。我得到 `[('bytes', 131072), ('ObjectRef', 131072)]`。第一项对应 `inspect_argument.remote(frames)`，Ray 在函数执行前解析顶层引用。第二项对应 `inspect_argument.remote([frames])`，函数收到的列表里还是引用，要自己决定何时取值。这个实验验证了[引用在参数中的位置](https://docs.ray.io/en/latest/core/objects/index.html)会改变调用行为。跨机流量还需要在多机上看网络计数器。
 
+## 帧没离开节点，为什么 GPU 还要等
+
+把上一张图调回「评测也在甲」。假定解码器把帧输出到主机内存，评测模型已经在显卡上。现在跨机载荷是 0，显卡还得从主机读入这 128 MiB。前面省下来的那一趟路，到这里换成了另一道排队题。
+
+五道口纳什在 [CPU 传输与 GPU 计算并行](https://www.bilibili.com/video/BV15Xxve1EtZ/) 的[配套实验](https://github.com/chunhuizhang/llm_aigc/blob/89a15def8d7987033fdc1322d938a0202e9f1843/tutorials/nn_basics/performance_optimization/pytorch_optimization.ipynb)里比较了两套写法。笔记本保留的五轮训练用时是 42.71 秒和 19.92 秒。看到这里我会先停一下。加载数据的进程数、`pin_memory` 和 `non_blocking` 都变了，训练循环里每批还会调用 `loss.item()` 取回标量。单凭这两行输出，分不出多少时间省在备数据，又有多少来自拷贝和计算的重叠。
+
+我把这份视频切成四块，假设各块可以独立评测，最后再汇总分数。每块传上显卡花 4 ms，模型读这块数据算 7 ms。四块都已在主机的锁页内存中，先不计解码和汇总。试着从「同一条流」切到「双流 · 单缓冲」，然后再加一块显存缓冲区。
+
+<RayHostPipelineLab />
+
+第一次切换，结果仍是 44 ms。只要下一次上传会写到同一块显存，它就得等上一次推理读完。第二次切换后，上传②可以和推理①并行。第 8 ms 已经传完②，却还不能开始传③。③想用的第一块缓冲区，到第 11 ms 才空出来。**前面那道排队题里，空的是工作进程。这里还要等一块能安全改写的内存。**
+
+设每块的上传和计算各用 $c,g$，一共 $n$ 块。用一条拷贝流和一条计算流，两套输入缓冲轮换，硬件允许两种操作同时跑且彼此不降速。第一块花 $c+g$ 才出结果。以后每隔 $\max(c,g)$ 出一块，较快的阶段会等较慢的阶段。
+
+$$
+\begin{aligned}
+T_{\text{串行}}&=n(c+g),\\
+T_{\text{双缓冲}}&=c+g+(n-1)\max(c,g),\\
+\Delta T&=(n-1)\min(c,g).
+\end{aligned}
+$$
+
+代回四块得到 $4+7+3\times7=32$ ms。多留 32 MiB 输入空间，理想情况下省 12 ms。把上传改成 7 ms、推理改成 4 ms，完工时间仍然是 32 ms。这回每次等数据的是计算流。单看总时长，连该优化哪一边都判断不出来。
+
+### 一块缓冲区要等两个事件
+
+`non_blocking=True` 让主机有机会在拷贝完成前继续提交工作。同一条 CUDA 流里，操作仍按顺序执行。要让下一块上传和当前计算在设备上重叠，还要看[可用的拷贝引擎、锁页内存和独立的流](https://docs.pytorch.org/tutorials/intermediate/pinmem_nonblock.html)。从 Ray 拿到本机对象，只能说明对象已经在这台机器上。若要额外复制到锁页内存，这段开销也得量。数据上卡之后，[GPU 从显存往片上搬多少](./roofline-prefill-decode.md)又是另一笔账。
+
+下面是单个评测 Actor 内部的 CUDA 示例。`chunks` 是一组同形状、同类型的锁页 CPU 张量，整个调用中保持不变。假设模型在当前流上完成对输入的全部读取，输出不与输入共享存储。
+
+```python
+import torch
+
+@torch.inference_mode()
+def score_chunks(model, chunks):
+    compute = torch.cuda.current_stream()
+    upload = torch.cuda.Stream()
+    slots = [torch.empty_like(chunks[0], device="cuda") for _ in range(2)]
+    upload.wait_stream(compute)  # 等待这两块存储在原流上的准备工作
+    done = [None, None]
+    scores = []
+    for i, x in enumerate(chunks):
+        j = i % 2
+        if done[j] is not None:
+            upload.wait_event(done[j])       # 上一轮已读完，才可覆盖
+        with torch.cuda.stream(upload):
+            slots[j].copy_(x, non_blocking=True)
+            ready = upload.record_event()
+        compute.wait_event(ready)            # 这一块已写完，才可读取
+        scores.append(model(slots[j]))
+        done[j] = compute.record_event()
+    compute.synchronize()
+    return scores
+```
+
+[`wait_event` 让后续排入这条流的工作等待事件](https://github.com/pytorch/pytorch/blob/v2.10.0/torch/cuda/streams.py#L46-L100)，CPU 可以继续提交下一轮。只在函数末尾等整条计算流，方便调用者安全地复用输入。若模型把输入交给其他流处理，最后一个读者也得纳入依赖。这里写的是执行顺序，图中的毫秒数来自算例。
+
+回到开头的 Job。我会先看两张卡有没有都分到视频。再挑一张繁忙的卡，在时间线上找上传②和推理①是不是真的交叠。前一个问题改 Ray 的派发循环就能验证，后一个要进到 Actor 里看。
+
 ## 下一次提交 Job，我会先问哪一句
 
 如果两张卡各算一半 batch，每一步都要一起更新同一份模型，我会先考虑 [torchrun 和 DDP](https://docs.pytorch.org/docs/stable/elastic/run.html)。这时候两边的同步有算法上的理由，直接删掉等待会改变训练。若是六组互不依赖的消融，平台已经能批量排队、保存各自的日志，直接提交六个 Job 就很方便。
@@ -204,4 +263,5 @@ import { withBase } from 'vitepress'
 import RayDispatchLab from '../.vitepress/theme/components/RayDispatchLab.vue'
 import RayPlacementLab from '../.vitepress/theme/components/RayPlacementLab.vue'
 import RayTransferLab from '../.vitepress/theme/components/RayTransferLab.vue'
+import RayHostPipelineLab from '../.vitepress/theme/components/RayHostPipelineLab.vue'
 </script>

@@ -75,9 +75,45 @@
 
 这也解释了图中「按需发现」的 512 个 token 放在哪儿。它代表搜索及展开带来的新增上下文，长度是为对照而选的。这里刻意省略了工具调用的中间步骤。按[服务端工具的缓存规则](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-use-with-prompt-caching)，请求已启用缓存时，API 会在下一次推理之前给服务端工具的结果补一个 5 分钟的缓存断点。图里只比较原有断点能保留多少旧前缀，断点外的 768 个 token 在真实请求里可能有一部分被计入缓存写入。整轮账单得看实际的 usage。
 
+## 把实验号从 17 改到 71，为什么整段前缀还能一样
+
+前面把工具放到历史消息里，默认有件事成立。写进消息的工具调用，最终真的出现在了模型的输入里。要是这一步出错，会看到一个很有迷惑性的现象。业务参数变了，前缀却分毫不差。
+
+五道口纳什有一期讲 [DeepSeek-V3 的工具调用和聊天模板](https://www.bilibili.com/video/BV1dsdWYuEXw/)。他的[配套 notebook](https://github.com/chunhuizhang/llm_rl/blob/6a81b2d5b712aa0ef6fff1b19c4853d1dba0f15c/tutorials/tokenizer/v3.ipynb)拿一条巴黎天气查询，分别打印了两个版本的模板和渲染结果。我把天气换成上面的实验日志，把两次的助手正文也固定成一样，免得把模板和输入的差别混在一起。
+
+这一小段改在本地做。用的是 [DeepSeek-V3](https://huggingface.co/deepseek-ai/DeepSeek-V3/blob/e815299b0bcbac849fa540c768ef21845365c9eb/tokenizer_config.json) 和 [V3-0324](https://huggingface.co/deepseek-ai/DeepSeek-V3-0324/blob/e9b33add76883f293d6bf61f6bd89b497e80e335/tokenizer_config.json) 两份公开模板，能直接看到最终的 ID。上一节的 Claude 缓存规则先放在一边。这里既不推测 Claude 内部用什么模板，也不把相同的 ID 数直接换算成计费命中量。
+
+用户只说「查看耗时。」。实验编号只出现一次，在助手调用 `read_log` 的参数里。我让两个实验恰好都返回「慢了20%」，后面的答复也固定。这样，丢了参数就再也找不到别的线索恢复实验号。
+
+<ToolTemplateLab />
+
+默认的助手正文是空字符串 `""`。旧模板要等 `content is none` 才进入工具调用分支。空字符串进了普通回复分支，后面的工具返回还在，调用的名字和参数却一起消失了。于是从 17 换成 71，整段 27 个 ID 都没变。把正文切成 `None`，这次旧模板输出 44 个 ID，改编号终于能被看见。
+
+0324 的这段判断先检查有没有定义 `tool_calls`、值是否为 `None`。同一条带调用的记录，正文为空字符串也能保留参数。两条序列都是 46 个 token，前 25 个相同，第 26 个从 1002 换成 5863。再点「只加空格」，解析后的实验编号还是 17，第二条序列却多了一个位置。
+
+我在做这种对照时，会先断言函数名和参数还在，再找共同前缀。这里的输入是手工构造的，函数名与参数都只可能出现一次，因此可以直接查子串。
+
+```python
+from prefix_template_probe import REVISIONS, load_renderer
+
+model = "DeepSeek-V3-0324"
+render = load_renderer(model, REVISIONS[model])
+text, a = render("", '{"run_id":17}')
+other, b = render("", '{"run_id":71}')
+assert "read_log" in text and '"run_id":17' in text
+assert "read_log" in other and '"run_id":71' in other
+k = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y),
+         min(len(a), len(b)))
+print(len(a), len(b), k)  # 0324 得到 46 46 25，旧版会先触发断言
+```
+
+<a :href="withBase('/examples/prefix_template_probe.py')" download>下载完整的 18 组对照脚本</a>。脚本只读取固定版本的模板和分词器，在本机渲染，不需要模型权重。我还用 Transformers 的 [`apply_chat_template`](https://huggingface.co/docs/transformers/chat_templating) 交叉检查了长度与第一处分叉。图里展示的是这些记录，修改的是同一版本内的输入，两个模型之间不共享缓存。
+
+回到日志助手，两个测试都得留。换实验号时，要能区分两次调用。原样回放时，相同的输入应当保持稳定。只做第二个测试，恰好会把漏写工具调用的模板判成满分。这个失败方向和[站号 1234 的分词实验](./agent-token-roundtrip.md)正好互补。那边是不同的 ID 能拼出同一句话，这边是不同的调用竟能产生同一串 ID。
+
 ## 一次请求能同时读缓存、写缓存吗
 
-能。还拿改系统时间的例子，A 命中后，更新的 B 和跟在后面的 C 又要写入。D 位于最后一个断点之外，按普通输入计。假定时间字符串替换前后长度一样，三项加起来刚好是 9,472。
+能。回到 Claude 那次改系统时间的请求，A 命中后，更新的 B 和跟在后面的 C 又要写入。D 位于最后一个断点之外，按普通输入计。假定时间字符串替换前后长度一样，三项加起来刚好是 9,472。
 
 ```python
 usage = dict(
@@ -161,7 +197,7 @@ assert two_calls(20, 2, keep_c=True, mark_end=False) == (9216, 0, 13081.6)
 
 如果每轮都要查日志，把日志查询藏到搜索后面，反而会把最常走的路径拉长。我会让它常驻，保留固定的描述和参数顺序。查看某张卡的时间线只在排查慢请求时才需要，放进按需发现更合适。缓存断点可以落在最后一个常驻工具上，[延迟加载工具本身不能同时标记缓存断点](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool)。
 
-做比较时，我会固定同一组问题，分别记录每轮读回了多少 token、写入了多少、调用了几次搜索，以及从提问到拿到正确实验编号和时间区间一共用了多久。要是新工具描述只写「性能查询」，结果搜出来的全是训练指标，缓存命中得再漂亮，17 号实验慢在哪儿也没人知道。
+做比较时，我会先检查调用记录里的实验号和工具返回是否成对保留。然后固定同一组问题，分别记录每轮读回了多少 token、写入了多少、调用了几次搜索，以及从提问到拿到正确实验编号和时间区间一共用了多久。要是新工具描述只写「性能查询」，结果搜出来的全是训练指标，缓存命中得再漂亮，17 号实验慢在哪儿也没人知道。
 
 ## 延伸阅读
 
@@ -173,7 +209,9 @@ assert two_calls(20, 2, keep_c=True, mark_end=False) == (9216, 0, 13081.6)
 [← Back to Articles](./)
 
 <script setup>
+import { withBase } from 'vitepress'
 import CacheLookbackLab from '../.vitepress/theme/components/CacheLookbackLab.vue'
 import AgentPrefixLab from '../.vitepress/theme/components/AgentPrefixLab.vue'
 import CausalPrefixLab from '../.vitepress/theme/components/CausalPrefixLab.vue'
+import ToolTemplateLab from '../.vitepress/theme/components/ToolTemplateLab.vue'
 </script>

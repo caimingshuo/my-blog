@@ -179,6 +179,82 @@ A次数   梯度第一维   B分数变化   原损失     新损失
 
 到真实模型里，要先说清楚自己测的是哪种变化。上面固定了隐藏状态和另外两行，分数上升就意味着概率上升。整张表一起更新时，竞争对手也可能涨得更快。再解冻上游网络，连用来量投影的方向 $h_B$ 都会移动。
 
+## 两票对两票，为什么「帆」还在动
+
+把刚才的两批数据倒过来喂。先给三次 A、一次 B，再给两次 A、两次 B。第二批的梯度正好抵消，还能从参数里读出上一批偏向谁吗？
+
+五道口纳什[比较 Adam、AdamW 和 L2 正则的那一期](https://www.bilibili.com/video/BV1Wt421b7uA/)有两份配套笔记。我从[第一份](https://github.com/chunhuizhang/llm_aigc/blob/89a15def8d7987033fdc1322d938a0202e9f1843/tutorials/nn_basics/optimizer/adadelta_adam.ipynb)里取出 Adam 的偏差修正，再按[第二份](https://github.com/chunhuizhang/llm_aigc/blob/89a15def8d7987033fdc1322d938a0202e9f1843/tutorials/nn_basics/optimizer/l2_reg_weight_decay_adaw.ipynb)的写法，盯着 $\lambda w$ 在哪一步加入。只算「帆」的第一维 $w=1$，两步就够了。
+
+这里得小心。如果第一步真把第一维从 1 改成了 0.95，下一批 A 和 B 给「帆」的概率就不再相等，原先的抵消条件也跟着变了。所以我把第一步的学习率和衰减都设为零，照常让优化器记下梯度。第二步再把学习率 $\eta$ 和衰减系数 $\lambda$ 都调到 0.1。
+
+为了能心算，两个平均系数 $\beta_1,\beta_2$ 都取 $1/2$。AdamW 把数据梯度和它的平方各存一份移动平均，初值都是零。第一步 $g_1=1/6$，第二步 $g_2=0$。
+
+| 步数 | $m_t=(m_{t-1}+g_t)/2$ | $v_t=(v_{t-1}+g_t^2)/2$ |
+| --- | ---: | ---: |
+| 1 | $1/12$ | $1/72$ |
+| 2 | $1/24$ | $1/144$ |
+
+第二步的两个数都要除以 $1-(1/2)^2=3/4$，修正从零开始造成的偏差。把得到的 $\hat m_2=1/18$ 和 $\hat v_2=1/108$ 代进 [PyTorch 的 AdamW 更新式](https://docs.pytorch.org/docs/2.10/generated/torch.optim.AdamW.html)，取 $\epsilon=10^{-8}$。
+
+$$
+\Delta w=
+\underbrace{-\eta\frac{\hat m_2}{\sqrt{\hat v_2}+\epsilon}}_{\approx -0.057735}
+\underbrace{-\eta\lambda w}_{-0.01}
+\approx -0.067735.
+$$
+
+<SailAdamLab />
+
+先关掉衰减，把上批改成「1 A ＋ 3 B」。这一次「帆」在 A 上的分数会涨约 0.057735。再换成「2 A ＋ 2 B」，历史动量也没了。每次第二批都交出同一行零梯度，光凭它连分数往哪边走都猜不出来。
+
+还可以让两个优化器走向相反的方向。选第一维、上批「1 A ＋ 3 B」，让衰减系数从 0.08 加到 0.09。Adam 加 L2 的条形从右边跑到了左边，AdamW 却一直在右边。临界点就在刚才那张表里。上批梯度换成 $-1/6$ 后，Adam 的第二步一阶矩为
+
+$$
+m_2=-\frac{1}{24}+\frac{\lambda}{2}.
+$$
+
+分母恒正，偏差修正也不会改变符号，于是 Adam 的更新在 $\lambda=1/12$ 处变向。AdamW 仍然单独扣去 $0.1\lambda$。把系数调到 0.1，前者让参数减小约 0.008805，后者却让它增大约 0.047735。两次用的上批记录和本批梯度完全一样。
+
+保持衰减为 0.1，再看第二维。这个坐标一直没有数据梯度，初值是 $-1$。AdamW 只把它乘以 0.99。换成[把 L2 正则并进梯度的 Adam](https://github.com/pytorch/pytorch/blob/v2.10.0/torch/optim/adam.py#L416-L478)，优化器用 $g_2+\lambda w=-0.1$ 更新两份平均，算出 $\hat m_2=-1/15$、$\hat v_2=1/150$，最后得到约 $-0.91835$。[两种算法的差别](https://arxiv.org/abs/1711.05101)在这个从未收到信号的坐标上尤其容易量出来。由于这里的 A、B 都水平，拿它们重新算分还完全看不出第二维的变化。
+
+下面沿用上面的 `W`、`y` 和 `cross_entropy`。最后一次对照只清空梯度，不做第二次反向传播。
+
+```python
+for cls, skip in [(torch.optim.AdamW, False), (torch.optim.Adam, False),
+                  (torch.optim.AdamW, True)]:
+    P = torch.nn.Parameter(W.detach().clone())
+    opt = cls([P], lr=0., betas=(0.5, 0.5), weight_decay=0.)
+    for n in (3, 2):
+        opt.zero_grad(set_to_none=True)
+        if n == 2:
+            opt.param_groups[0].update(lr=0.1, weight_decay=0.1)
+        if n == 3 or not skip:
+            H = P.new_tensor([[1., 0.]] * n + [[-1., 0.]] * (4 - n))
+            cross_entropy(H @ P.T, y).backward()
+            if n == 2:
+                torch.testing.assert_close(P.grad[2], P.new_zeros(2))
+        opt.step()
+    print(cls.__name__, int(opt.state[P]["step"]), P[2].tolist())
+# AdamW 2 [0.9322649790810368, -0.99]
+# Adam 2 [0.9031504079785994, -0.9183503519072261]
+# AdamW 1 [1.0, -1.0]
+```
+
+最后一行连步数都停在了 1。这里整张稠密的表只注册为一个参数，PyTorch [按参数检查 `grad is not None`](https://github.com/pytorch/pytorch/blob/v2.10.0/torch/optim/adam.py#L148-L166)。`P.grad` 有值时，把 `P.grad[2]` 清零仍会走上面的两项更新。`P.grad` 整体为 `None` 时，这一步连「雨」「伞」也跳过。想让「帆」单独停住，把它那行数据梯度清零还不够。
+
+### 第一维少了 0.067735，概率也跟着少这么多吗
+
+回到上批「3 A ＋ 1 B」、衰减系数 0.1 的 AdamW 算例，把两步后的三行一起取出来。第一批里，「雨」和「帆」的梯度相同，「伞」的梯度第一维是 $-1/3$。第二批三行同时抵消。走完这两步，A 上「雨、伞、帆」的分数依次约为 0.932265、1.047735、0.932265。把第一项从三个分数里都减掉，又能用开头拆分母的办法算出「帆」的概率。
+
+$$
+p_A=\frac{1}{2+\exp(0.11547)}\approx0.32027,\qquad
+p_B=\frac{1}{2+\exp(-0.11547)}\approx0.34591.
+$$
+
+这里还有个意外。只调第二步的衰减系数，图里第一维一直在动，重新算出的两个概率却都不动。因为走这一步之前，三行的第一维恰好都是 1，AdamW 给三项分数加了同一个常数，softmax 把它约掉了。换一个不水平的隐藏状态，三个词的投影不同，就未必有这个巧合了。
+
+上批的记录能让参数继续变，所有候选一起平移时概率可以不变。那能不能直接在交叉熵里指定一个词，让它从这场竞争里退出？
+
 ## 把「帆」设成 ignore_index，会不会让它彻底消失
 
 假设为了省事，训练时借了「帆」的 ID 当填充符。有人在损失函数里写下 `ignore_index=2`。现在拼两行完全相同的分数，第一行的正确答案是「伞」，第二行是填充。下面把「帆」所在的最后一列单独打印出来。
@@ -208,7 +284,7 @@ for scores in (z, z[:, :2]):
 
 1. **对 ID。** 用模型配套的分词器，把提示、目标和实际回复分别打印为 ID。改变前导空格和相邻标点，确认复述失败时是否真的走了可疑的那一行。[相同字符串也能对应不同的 ID 序列](./agent-token-roundtrip.md)。
 2. **对监督位置。** 有训练数据时，分别统计这个 ID 被输入查到的次数、作为有效目标的次数。只拿到检查点时，可以比较它在几种上下文里的输出概率，做原样复述对照，但无法从中读出训练频次。
-3. **对参数。** 确认输入输出是否共享、是否冻结，分开记录反向后的梯度和优化器走完一步的参数差值。即使当前这一行的梯度为零，只要整张参数表仍在更新，[AdamW 的历史动量和权重衰减](https://docs.pytorch.org/docs/2.10/generated/torch.optim.AdamW.html)也可能让这一行移动。
+3. **对参数。** 确认输入输出是否共享、是否冻结，分开记录反向后的梯度和优化器走完一步的参数差值。再核对整张表的步数和「帆」的历史动量，区分梯度抵消、参数被跳过和衰减造成的变化。
 
 [《Fishing for Magikarp》](https://arxiv.org/abs/2405.05417)中有个我很喜欢的案例。研究者在 StarCoder2 公开的分词器训练数据里，把几个异常长的 token 追溯到一份演示 Java 变量长度的文件。这样就解释了为什么它们会在词表里占据位置。至于具体模型后来见过几次这些 token、复述失败有没有别的原因，还得找独立证据。
 
@@ -223,6 +299,7 @@ for scores in (z, z[:, :2]):
 [← Back to Articles](./)
 
 <script setup>
+import SailAdamLab from '../.vitepress/theme/components/SailAdamLab.vue'
 import EmbeddingGradientLab from '../.vitepress/theme/components/EmbeddingGradientLab.vue'
 import SailBatchLab from '../.vitepress/theme/components/SailBatchLab.vue'
 import SailDerivativeLab from '../.vitepress/theme/components/SailDerivativeLab.vue'

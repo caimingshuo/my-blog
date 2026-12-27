@@ -116,9 +116,49 @@ $$
 
 如果系统允许模型再补一个点、合并多块掩码，或者让分割模型沿边缘细化，最初那组候选的最高分就不再是最终上限。此时可以在细化前后各记一次分数，看看边界究竟在哪一步得到改善。
 
+## 邮票明明检测到了，为什么没有编号
+
+回头看上表的后两行。假设最初的候选里有一个正好贴着邮票的框，另有一个偏了 8 像素的框。两个都画出来，我一眼就能选对。究竟是哪一步，能把这道题从满分变成最高只能拿 0.6，甚至 0.071？
+
+五道口纳什有一期[用 HOG、SVM 和 NMS 做行人检测](https://www.bilibili.com/video/BV19k4y1d7aT/)。行人在街上只站了一个位置，检测窗口挪几步，却能连续好几次把他框住。[Dalal 和 Triggs 的方法](https://lear.inrialpes.fr/people/triggs/pubs/Dalal-cvpr05.pdf)把窗口切成小格，在格内按方向统计图像梯度，再把相邻格子组成块做归一化。把这些直方图拼成向量 $f$，线性 SVM 就能给窗口打一个分 $w^\top f+b$。
+
+拿[作者的公开行人检测示例](https://github.com/chunhuizhang/bilibili_vlogs/blob/003355012047ded18bd58846b2eefaf9471f41c8/dip/hog_det/pedestrian_det.py#L18-L46)算一下。默认窗口宽 64、高 128，边长 16 的块每次滑 8 像素，横向能放 7 块，纵向 15 块。每块含四个 $8\times8$ 的小格，每格记九个方向，合计 $7\times15\times4\times9=3780$ 个数。SVM 根据这 3,780 个数打分，衡量窗口有多像训练时的正例，和边框能否贴准行人是两件事。
+
+换回明信片。我只借用「先打分，再去重」这两步，给三个矩形手填分数。整张卡 A 得 0.82，正好框住邮票的 B 得 0.88，右移的 C 反倒得了 0.93。这里没拿行人分类器去认邮票，这三个数也不表示概率。
+
+先用 [Torchvision 的非极大值抑制（NMS）](https://docs.pytorch.org/vision/0.25/generated/torchvision.ops.nms.html)。把三个框放在同一组，先留最高分的 C。拿每个剩余框和 C 算框间 IoU，**严格大于**阈值才删。再从没删的框里选分数最高的，重复这个过程。
+
+<StampNmsLab />
+
+把去重阈值从 0.65 拉到 0.60，B 还在。再少 0.01，C 就把 B 挤掉了。此时交换两者的分数，框一个像素也没动，最高可得分又回到 1。另一种丢分更早。恢复分数，勾选「先筛掉低于 0.90 的框」，B 在进 NMS 之前就出局了。再怎么放宽去重阈值也救不回来。
+
+### 同样写 0.65，为什么连偏掉的框也没了
+
+把两个开关都关掉，阈值调回 0.65。上面那份行人检测代码里有一处很容易漏看。`detectMultiScale` 返回了框和权重，接下来调 `non_max_suppression` 时却传了 `probs=None`。顺着它找到 [imutils 的实现](https://github.com/PyImageSearch/imutils/blob/9f740a53bcc2ed7eba2558afed8b4c17fd8a1d4c/imutils/object_detection.py#L23-L62)，就能发现两处差别。
+
+先只换分母。点「按分数 · 覆盖比例」。仍由 C 先挑，它和 B 的交集占 **B 自身** 的 $24/32=0.75$，已经超过 0.65。它与 A 相交的面积却只占整张卡的 $1/14$，所以 A 留了下来。
+
+再换顺序。点「按底边 · 覆盖比例」，模拟 `probs=None` 时先拿底边纵坐标最大的框。卡片底边在 186，两枚邮票的框都只到 126，A 先入选。拿 A 去检查 B，交集覆盖了 B 的全部面积。对 C 也一样。**只交换先后，刚才还能共存的卡片和邮票就只剩卡片了。** 下面用开头的两个数组核对这三个分母。
+
+```python
+shifted = np.zeros_like(stamp)
+shifted[86:126, 228:260] = True
+
+for kept, other in [(shifted, stamp), (shifted, card), (card, shifted)]:
+    hit = (kept & other).sum()
+    print(round(hit / (kept | other).sum(), 3), round(hit / other.sum(), 3))
+# 0.6 0.75
+# 0.071 0.071
+# 0.071 1.0
+```
+
+图和代码都沿用左闭右开的像素区间。imutils 计算宽高时会加 1，复算这组数要把右下角改成最后一个有效像素，例如 B 要传 $(220,86,251,125)$。直接传 $(220,86,252,126)$，它会按宽 33 来算。
+
+回到 SoM 用到的 [SAM 自动掩码生成器](https://github.com/facebookresearch/segment-anything/blob/6fdee8f2727f4506cfbbe553e23b895e27956588/segment_anything/automatic_mask_generator.py#L250-L258)。它在同一裁剪区域内按预测的 IoU 排序，用掩码的外接框做 NMS。这里要分清三个量，模型预估的质量决定谁在前，两个候选框的 IoU 决定删谁，候选掩码和真值的 IoU 才是我们最后拿来评分的数。上面的 B 恰好等于真值，所以拿 C 和 B 比就等于给 C 评分。换成两块边缘曲折的掩码，即使外接框相同，交集也可能很小。
+
 ## 再多给一个候选，怎么反而少做对了一题
 
-我把刚才的右移实验做成八组，每组都有一枚右边的干扰邮票和一枚位置有偏差的左边邮票。第一轮一律选左边这枚。第二轮保留旧候选，再增加一枚偏差不同的左边邮票，允许改变选择。两轮的答案都是我手填的，专门用来检验评测方法，不能当成任何模型的准确率。
+接下来把候选列表固定在去重之后。这样再加一个框，就能保证旧框不会被新来的挤掉。我把刚才的右移实验做成八组，每组都有一枚右边的干扰邮票和一枚位置有偏差的左边邮票。第一轮一律选左边这枚。第二轮保留旧候选，再增加一枚偏差不同的左边邮票，允许改变选择。两轮的答案都是我手填的，专门用来检验评测方法，不能当成任何模型的准确率。
 
 先把门槛设为 0.75。每行的菱形画在最高 IoU 处，圆点画在最后选中的 IoU 处。两者都在虚线左边，换个答案也没用。虚线把两者隔开，这一题才有机会靠重新选编号救回来。比较两轮的第 3 组和第 5 组，看看两组的得失能不能抵消。
 
@@ -168,6 +208,7 @@ $$
 [← Back to Articles](./)
 
 <script setup>
+import StampNmsLab from '../.vitepress/theme/components/StampNmsLab.vue'
 import PostcardMarkLab from '../.vitepress/theme/components/PostcardMarkLab.vue'
 import StampCoverageLab from '../.vitepress/theme/components/StampCoverageLab.vue'
 import MaskOverlapLab from '../.vitepress/theme/components/MaskOverlapLab.vue'

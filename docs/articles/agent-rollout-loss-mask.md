@@ -114,9 +114,44 @@ $$
 
 取 $a=0.5$，分差为 0，导数是 $-0.25$。工具写下的「7」仍然免于被预测，读它的那条路径却给出了明确的更新方向。这里求的是连续的 Value 向量的偏导，梯度不会穿过离散的 token ID 回到外部数据库。完整模型还会有经由 Q、K、残差等路径的贡献。
 
+## 第二个「7」算进去了，怎么也没有梯度
+
+五道口纳什的 [Agentic RL 第 1 期](https://www.bilibili.com/video/BV1KFpczQEkA/)把策略损失、dual-clip、熵和 KL 放在了一起。拿刚才的反向传播测试去验这几项，会遇到一个麻烦。**模型写的「7」明明占着五分之一的权重，对第 6 行求导时，却可能和工具那个「7」一样得到零。**
+
+还是让「剩」预测「7」。沿用二选一的词表，把「7」的 logit 记为 $u$，另一个固定为 0，新概率是 $p=\sigma(u)$。这里两侧都用完整二分类分布，先不做[会重新分配概率的 top-p 截断](./agent-token-roundtrip.md#从-90-拨到-91-旧样本里多了哪条路)。假设采样时的旧概率是 0.2，训练中已经更新过参数，当前概率比 $r=p/0.2$。先给这格一个固定的负优势 $A=-1$。哪怕数字抄对了，整条回答的得分也可能低于组均值。
+
+先关掉熵奖励和 KL 惩罚。按 [verl v0.6.1 的 vanilla 分支](https://github.com/verl-project/verl/blob/v0.6.1/verl/trainer/ppo/core_algos.py#L938-L975)算要**最小化**的损失，取两侧裁剪宽度 0.2，第二道裁剪系数 3，不加额外采样权重。先在原项和裁剪项里取较大的损失，再对负优势加一道上限。代入 $A=-1$，这一格就剩下
+
+$$
+\begin{aligned}
+L_7&=\min\!\big(3,\max(r,\operatorname{clip}(r,0.8,1.2))\big)\\
+&=\min(3,\max(r,0.8)).
+\end{aligned}
+$$
+
+刚才还写在式子里的 1.2 去哪儿了？试试 $r=1.6$。这个动作的表现低于基准，模型却更爱选它了。普通 PPO 比较 1.6 和 1.2，保留较大的 1.6，继续惩罚。直到 $r$ 越过 3，[dual-clip 论文式 (5)](https://arxiv.org/pdf/1912.09729#page=5)的第二道裁剪才接手。论文最大化的目标有下限，换成损失就有了上限。
+
+| 概率比 | 策略损失 $L_7$ | 对 $\log p$ 的导数 | 代入一例 |
+| --- | ---: | ---: | --- |
+| $r<0.8$ | 0.8 | 0 | 0.6，已经降得足够多 |
+| $0.8<r<3$ | $r$ | $r$ | 1.6，仍会压低概率 |
+| $r>3$ | 3 | 0 | 3.5，惩罚封顶 |
+
+表里跳过了折点。中间那段用到了 $\partial r/\partial\log p=r$。再乘 $\partial\log p/\partial u=1-p$，除以五个有效目标，得到 $1.6(1-0.32)/5=0.2176$。切到正优势 $A=+1$，损失变成 $-\min(r,1.2)$。停在同一个 1.6，导数就归零了。
+
+<AgentClipLab />
+
+切回负优势，选 3.5，再逐个打开熵和 KL。此时 $p=0.7$。在 [DataParallelPPOActor 里](https://github.com/verl-project/verl/blob/v0.6.1/verl/workers/actor/dp_actor.py#L464-L509)，自定义策略损失返回后，外面还可以减掉熵奖励、加上参考策略的 KL 惩罚。两项都沿用 `response_mask`。图里取系数各 0.1，参考策略给「7」的概率是 0.5，跟旧策略的 0.2 分开。
+
+负熵项对 $u$ 的导数是 $0.1p(1-p)\log(p/(1-p))/5$，约为 $+0.00356$。KL 选源码中的 [`k3` 单样本估计](https://github.com/verl-project/verl/blob/v0.6.1/verl/trainer/ppo/core_algos.py#L1461-L1467)，固定抽到的「7」，令 $v=0.5/p$。对 $0.1(v-\log v-1)/5$ 求导，得到 $0.1(1-v)(1-p)/5$，约为 $+0.00171$。两项合计 **+0.00527**。这里算的是这份样本的反传值，和枚举整个词表求精确 KL 要区分开。
+
+翻回 [`vanilla` 记录的两个裁剪比例](https://github.com/verl-project/verl/blob/v0.6.1/verl/trainer/ppo/core_algos.py#L955-L974)，还有个容易被名字带偏的地方。假设另外四格的比值都是 1，只改这个负优势的「7」。在 0.6，`pg_clipfrac` 记到五分之一。到 1.6，虽然比值已经跑到区间外面，两项计数却都是零。再到 3.5，轮到 `pg_clipfrac_lower` 记到五分之一。这里的 `lower` 指原目标的下限，触发它的恰恰是很大的比值。只统计有多少个 $r$ 跑出 $[0.8,1.2]$，这三种情况全会被记成同一个数。
+
+这给了我一个检查自定义损失的办法。先关掉两项正则，把比值放在 1，给每个有效位置非零的优势，查掩码和预测行。再拿表里三点验斜率。最后才开正则。特别留意 3.5 那一格，策略梯度虽为零，**分母仍然是 5**。若把它从掩码里删掉，另外四格的权重就从 $1/5$ 涨到了 $1/4$，这格原有的正则梯度也一起丢了。
+
 ## 掩码一格没错，为什么参数往反方向走了
 
-刚才那段代码在一条轨迹上做 `.mean()`。把它搬到两条轨迹上，我发现自己还得做个选择。两个用户各问一次问题，一个只让模型回一个数字，另一个需要先查站号再回答。后者写了五个 token，它应该有前者五倍的分量吗？
+前面那段交叉熵代码在一条轨迹上做 `.mean()`。把它搬到两条轨迹上，我发现自己还得做个选择。两个用户各问一次问题，一个只让模型回一个数字，另一个需要先查站号再回答。后者写了五个 token，它应该有前者五倍的分量吗？
 
 设第 $b$ 条轨迹第 $t$ 步的掩码是 $m_{bt}$，有效位置数 $n_b=\sum_t m_{bt}$，损失总和 $S_b=\sum_t m_{bt}\ell_{bt}$。先把完全没有模型动作的轨迹放到一边，剩下 $B$ 条。[verl 的 `agg_loss`](https://github.com/verl-project/verl/blob/v0.6.1/verl/trainer/ppo/core_algos.py#L787-L797)里能找到这两种算法。式子里略去保护分母的小量。
 
@@ -209,7 +244,7 @@ for name, loss in tests.items():
 
 我喜欢拿这个算例做分批测试。固定同一批样本，关掉随机失活，分别跑一次整批、按条拆批、补上更多右侧填充。选定的聚合规则不变时，比较同一个参数的梯度，在浮点容差内应该对得上。只比较三次打印的 loss，表里最要紧的那一列就漏掉了。
 
-所以再遇到多轮工具调用，我会看两份日志。第一份围着工具结果前后各取两格，每行放上「谁写的、目标 ID、预测行号、是否计入」。第二份按进程打印损失总和、有效目标数和最终用的分母。第一份能区分两个「7」，第二份能告诉我，模型写的那个「7」究竟占了这次更新的多少分量。
+所以再遇到多轮工具调用，我会看两份日志。第一份围着工具结果前后各取两格，每行放上「谁写的、目标 ID、预测行号、是否计入、策略项是否被裁剪」。第二份按进程打印损失总和、有效目标数和最终用的分母。第一份能区分两个「7」，第二份能告诉我，模型写的那个「7」究竟占了这次更新的多少分量。
 
 ---
 
@@ -220,4 +255,5 @@ import AgentRolloutLossMask from '../.vitepress/theme/components/AgentRolloutLos
 import AgentLossWeightLab from '../.vitepress/theme/components/AgentLossWeightLab.vue'
 import ToolValueLab from '../.vitepress/theme/components/ToolValueLab.vue'
 import ShardMeanLab from '../.vitepress/theme/components/ShardMeanLab.vue'
+import AgentClipLab from '../.vitepress/theme/components/AgentClipLab.vue'
 </script>

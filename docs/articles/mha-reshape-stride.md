@@ -188,6 +188,56 @@ print(sdpa(q, k, a, attn_mask=allow)[0, 0, 0, 0].item())
 
 切到「缓存 1 词」，看第一个新增查询「雨」。这里把头 0 的首通道 $[0,4,8]$ 当作读数尺。按左上角对齐读到 0，按绝对位置对齐得到 2，直接放开得到 4。三种写法的输出形状相同，一次就能用数值分清漏读、正确和偷看。
 
+## 两张卡把数据原样送回，为什么还会偷看
+
+刚才只要弄清「了」在整句的第几行就行。要是把它放到另一张卡上，两张卡各自都有一个第 0 行，谁来给它们排先后？
+
+顺着五道口纳什[关于 DeepSpeed Ulysses 和 Ring Attention 的选题](https://www.bilibili.com/video/BV1tsVZzbEXh/)，我在[配套笔记](https://github.com/chunhuizhang/pytorch_distribute_tutorials/blob/e7a1f00bcbed64ddc0b99262ec749e6733ddc728/tutorials/3D-parallel/SP-%E5%BA%8F%E5%88%97%E5%B9%B6%E8%A1%8C.ipynb)里看到一对名字，`gather_seq_scatter_heads` 和 `gather_heads_scatter_seq`。把开头的「下雨了」补一个「！」，让序列和头数都能被 2 整除，正好能把这两步各走一遍。
+
+卡 0 存「下雨」，卡 1 存「了！」。每张卡都有两个词、两个头。给每个词继续编四个号，「！」拿到 12 到 15。只跟踪头 1，卡 0 手里有 $(2,3)$ 和 $(6,7)$。不管本地怎么换轴，它都读不到「了」的 $(10,11)$。
+
+[Ulysses 论文第 3.1 节](https://arxiv.org/pdf/2309.14509#page=4)的办法是做一次 all-to-all。两张卡各自把头 0 的数据交给卡 0，头 1 的交给卡 1，发给自己的那份留在本地。Q、K、V 都按这个规则分。省掉 batch，每张卡上的形状从 `[2 词, 2 头, 2 通道]` 变成 `[4 词, 1 头, 2 通道]`。算完注意力再反过来，前两个查询的结果回卡 0，后两个回卡 1。这样每个词又能凑齐两个头。
+
+这么小的例子还能把跨卡的数点清楚。卡 0 给卡 1 送去的是「下雨」的头 1，每个词两个通道，算上 Q、K、V，一共送出 12 个数。回程时它负责把「了！」的头 0 的结果送给卡 1，只需送 4 个数。反方向一样。即使收发前后的元素总数相同，这次换轴也得让数据真正跨过设备边界。
+
+记 $r$ 为原卡号，$i$ 为卡内词序，$h$ 为头号。原来卡 $r$ 上的 $V_r[i,h,c]$，现在应该在卡 $h$ 的第 $2r+i$ 行。**卡号从哪儿来，决定了这一行能看见谁。**
+
+<UlyssesRouteLab />
+
+点「卡 1 在前」，假设接收端把两段 Q、K、V 都拼反了，回程也按完全相反的操作拆开。头 1 的首通道排成 $[10,14,2,6]$。「下」的查询被挤到了第三行，因果掩码准它读前三个数。送回去时它仍坐在卡 0 的第一行，手里却拿着 $(10+14+2)/3=26/3$。给「了」加 100，「下」就多了 $100/3$。
+
+有个很容易写出来的单元测试会放过这个错误。把注意力临时换成恒等函数，跑一趟收发，要求 16 个数原样回来。下面在 CPU 上用张量的第一个轴代表设备，两种拼法都能通过。再把中间一步换回 $Q=K=0$ 时的前缀平均，结果立刻分开。
+
+```python
+v4 = torch.arange(16, dtype=torch.float64).view(2, 2, 2, 2)
+
+def gather(v, reverse):
+    blocks = v.permute(2, 0, 1, 3)  # 头、原卡、卡内位置、通道
+    if reverse:
+        blocks = blocks.flip(1)
+    return blocks.reshape(2, 4, 2)
+
+def send_back(o, reverse):
+    blocks = o.reshape(2, 2, 2, 2)
+    if reverse:
+        blocks = blocks.flip(1)
+    return blocks.permute(1, 2, 0, 3)
+
+for reverse in (False, True):
+    v = gather(v4, reverse)
+    torch.testing.assert_close(send_back(v, reverse), v4)
+    o = v.cumsum(1) / torch.arange(1, 5)[None, :, None]
+    print(send_back(o, reverse)[0, 0, 1, 0].item())
+# 2.0
+# 8.666666666666666
+```
+
+还有一个办法能把问题定位到掩码。暂时保留拼反的块，给每一行贴上原来的位置号 $p=[2,3,0,1]$。用 $p_j\le p_i$ 判断第 $i$ 个查询能否看第 $j$ 个键。「下」在第三行，这一行的允许项就从 $[1,1,1,0]$ 变成 $[0,0,1,0]$。拿同一份 V 重算，又能读到 2。把位置号也跟着拼反的好处是，拿到任意一块数据都能独立核对它的身份。
+
+如果用[分块的 Ring Attention](https://arxiv.org/pdf/2310.01889#page=4)，可以让查询留在原卡，沿环传递 K、V 块。仍看头 1，卡 1 上的「了」在本地只能读到 10，等卡 0 的块传来，又读到 2 和 6。两个块各算一个平均数，再取平均会得到 $(10+4)/2=7$。正确答案是 6，因为第二块有两个可见词，得给它两份权重。这里所有可见分数相同，才可以直接数词。一般情形要按各块在同一尺度下的 softmax 分母加权。[分块 softmax 的四个数](./roofline-prefill-decode.md#换成-flashattention-那-1-gib-能省掉吗)可以接着试，哪怕两块一样长，直接取平均也会错。
+
+所以我会在收发测试中间多查一项，按全局位置核对每个头拿到的 V。要是刚离开投影层时编号已经错了，那就得把检查再往前挪一步。
+
 ## 到真实的投影层里找 V
 
 再给每一行的左边插入四个 Q 通道和四个 K 通道。这是把三次线性投影合并成一次矩阵乘法时常见的排布，假定三组等宽，顺序是整段 Q、整段 K、整段 V。现在把整张表从 0 编到 35。
@@ -216,13 +266,14 @@ print(v.storage_offset(), heads.stride(), heads[0, 1, 0].tolist())
 
 [`view` 对合并相邻维有要求](https://docs.pytorch.org/docs/2.10/generated/torch.Tensor.view.html)。这里头轴步长应等于头内通道数乘通道步长，实际却是 $6\ne2\times1$。连续化把同一词的数据排到一起，`view` 就能工作了。也可以在换轴之后用 [`reshape`](https://docs.pytorch.org/docs/2.10/generated/torch.reshape.html)，它允许在需要时复制。具体内核返回的布局可能不同，如果换回来已经连续，这次 `contiguous()` 不会再搬一份。
 
-这也给了我一个检查[融合注意力实现](./flashattention-3-and-hopper-hardware-optimization.md)的顺序。先查接口约定的轴顺序，再用带编号的输入逐项比对 `v[0,h,t]` 和 `x[0,t,2*h:2*h+2]`，最后改掉后缀，验证前缀输出。三项都过了，才去 profiler 里找哪一次拷贝值得省。要是第一行已经读到了「雨」，再快的内核也只会更快地把答案泄露出去。
+这也给了我一个检查[融合注意力实现](./flashattention-3-and-hopper-hardware-optimization.md)的顺序。先查接口约定的轴顺序，再用带编号的输入逐项比对 `v[0,h,t]` 和 `x[0,t,2*h:2*h+2]`，跨卡时在收齐头的输入后再对一次全局位置，最后改掉后缀，验证前缀输出。这些都过了，才去 profiler 里找哪一次拷贝值得省。要是第一行已经读到了「雨」，再快的内核也只会更快地把答案泄露出去。
 
 ---
 
 [← Back to Articles](./)
 
 <script setup>
+import UlyssesRouteLab from '../.vitepress/theme/components/UlyssesRouteLab.vue'
 import MhaStrideLab from '../.vitepress/theme/components/MhaStrideLab.vue'
 import MhaSourceLab from '../.vitepress/theme/components/MhaSourceLab.vue'
 import QkvOffsetLab from '../.vitepress/theme/components/QkvOffsetLab.vue'
