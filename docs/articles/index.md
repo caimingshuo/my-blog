@@ -16,6 +16,26 @@ pageClass: page-articles
 
 ## AI & 技术
 
+- [已经能提交 GPU Job 了，为什么还要写 Ray？](./ray-job-task-actor.md) - *Dec 27, 2026* - 两张卡评六份视频，拖动滑块改变一份任务的耗时，看 Job、Task 和 Actor 各管哪一步
+
+- [从 Qwen3-8B 的一层算起，Decode 多读的 1 GiB 在哪里？](./roofline-prefill-decode.md) - *Dec 27, 2026* - 把 256 个位置排成相同的矩阵，在 Roofline 图上分开算查询投影和历史 KV 的开销
+
+- [给图里的邮票编个号，为什么还是改错了明信片？](./visual-prompt-set-of-mark.md) - *Dec 27, 2026* - 在两张明信片上交换编号、删掉候选、挪动边界，用 Set-of-Mark 和 IoU 分清选错与画偏
+
+- [MHA 切头少写一次 transpose，为什么能偷看下一个 token？](./mha-reshape-stride.md) - *Dec 27, 2026* - 用十二个数追踪 shape、stride 和元素来源，复现因果掩码拦不住的错位
+
+- [这批数据里没有「帆」，它的词向量为什么还有梯度？](./softmax-embedding-gradient.md) - *Dec 27, 2026* - 从一个三词词表拆开输入查表、输出分类和权重共享，再回头检查故障 token 的成因
+
+- [同一个站号 1234，两条不同的 Agent 采样路径](./agent-token-roundtrip.md) - *Dec 27, 2026* - 用真实词表切换四种分词边界，追踪重新编码怎样让策略概率和动作错位
+
+- [工具说了一个「7」，模型又说了一遍，哪一个算进 loss？](./agent-rollout-loss-mask.md) - *Dec 27, 2026* - 逐格回放一次单车查询，对照 verl 源码核实两种掩码、预测偏移和回传梯度
+
+- [从 RLOO 到 GRPO，四份回答怎样分配一次更新？](./rloo-grpo-baseline.md) - *Dec 27, 2026* - 给同一道题换三份回答，观察留一均值、组均值和标准差怎样改变单条贡献与整组梯度
+
+- [给 Agent 加一个工具，9,216 个缓存 token 去了哪里？](./agent-prefix-cache-tools.md) - *Dec 27, 2026* - 对比两轮查实验日志的请求，切换缓存断点，算清工具延迟加载能保留多少旧前缀
+
+- [模型给了 95% 的把握，十道题为什么只对七道？](./confidence-calibration-ece.md) - *Dec 27, 2026* - 从两个候选 token 的对数概率算到答案置信度，给同一批预测换分桶，看 ECE 怎样从 0 变成 20%
+
 - [vLLM-Ascend 入门，为什么有了 48 个 token，却只有 47 个位置的 KV？](./vllm-ascend-first-request-kv-cache.md) - *Dec 24, 2026* - 从 910B3 上的第一条请求读到 AscendStore，动手回放四组推测解码，找出一个 16 个位置的缓存块为什么发出了空事件
 
 - [MoT 拆开了图文参数，画图时怎么读到「红色」？](./unified-mot-joint-attention.md) - *Dec 23, 2026* - 用四个 token 动手验证跨模态注意力和梯度回传，对照 BAGEL 源码与 MoE 消融，算清训练 FLOPs 和实际耗时的区别

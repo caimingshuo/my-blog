@@ -103,7 +103,8 @@ export function collect(
       articles.push({ ...article, minutes: minutesOf(sources[article.url] ?? '') })
     }
   })
-  articles.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title))
+  // Keep the reading order from the index for essays published together.
+  articles.sort((a, b) => b.date.localeCompare(a.date))
   return { categories, articles }
 }
 
@@ -117,9 +118,9 @@ export function shortDate(date: string): string {
 // The broad AI section has most of the archive. Give its essays narrower, linkable
 // shelves. An unclassified article keeps its original section until it's assigned.
 const shelves = [
-  { id: 'systems', name: 'AI Infra', prefixes: ['training-step-', 'flashattention-', 'fsdp-', 'fp-determinism-', 'dataloader-', 'multimodal-training-infra-', 'vllm-', 'sparse-moe-', 'muon-'] },
+  { id: 'systems', name: 'AI Infra', prefixes: ['ray-', 'roofline-', 'training-step-', 'flashattention-', 'fsdp-', 'fp-determinism-', 'dataloader-', 'multimodal-training-infra-', 'vllm-', 'sparse-moe-', 'muon-'] },
   { id: 'generation', name: '生成模型', prefixes: ['generative-svg-', 'diffusion-', 't2i-', 'perceptual-', 'vae-', 'flow-matching-', 'lcm-', 'vq-'] },
-  { id: 'models', name: '大模型与多模态', prefixes: ['dpo-', 'attention-sink-', 'vlm-', 'multimodal-data-', 'siglip-', 'unified-', 'multimodal-loss-', 'representation-', 'mrope-'] },
+  { id: 'models', name: '大模型与多模态', prefixes: ['visual-prompt-', 'mha-', 'softmax-', 'rloo-', 'confidence-', 'dpo-', 'attention-sink-', 'vlm-', 'multimodal-data-', 'siglip-', 'unified-', 'multimodal-loss-', 'representation-', 'mrope-'] },
   { id: 'agents', name: 'Agent', prefixes: ['harness-', 'tool-use-', 'computer-using-', 'mcp-', 'world-model-', 'agent-', 'autoresearch-'] },
   { id: 'vision', name: '3D 视觉', prefixes: ['vggt-', 'light-stage-', 'soulx-'] },
 ]
