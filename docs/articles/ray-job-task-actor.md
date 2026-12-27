@@ -192,9 +192,35 @@ if __name__ == "__main__":
 
 示例还故意保留了一个限制。某份评测抛异常，`ray.get` 会把异常带回主程序，循环就停了。真要跑一晚上的任务，我会给每份输入留一个稳定的 ID，把已完成的结果独立保存，再决定哪些失败值得重试。多机部署还要保证每个节点都能读到相同的输入和模型。
 
+## 两条时间线一直重叠，为什么只用到一个核
+
+刚才把 `sleep` 换成实际评测，最先可能出问题的地方就在这一步。假设两张卡前面各有一队等着处理的帧。我在一个普通 Python 进程里开两个线程，一个给左边备数据，一个给右边备数据。看日志，A 还没结束，B、C、D 都已经开过工。能据此说两个核都在算吗？
+
+五道口纳什在 [GIL、threading 与 concurrent.futures](https://www.bilibili.com/video/BV1pE4depEtq/) 的[配套笔记](https://github.com/chunhuizhang/full_stack/blob/1137624405a49fce3d2983658a069820516751b7/tutorials/python/%E5%A4%9A%E8%BF%9B%E7%A8%8B_%E5%A4%9A%E7%BA%BF%E7%A8%8B/GIL_mt_mp.ipynb)里，让两个线程分别做计数，再换成进程池。我把前面六份视频的工作量按原比例缩成 6、1、1、5、2、3 个单位，依次放进本地的单线程池、双线程池和双进程池。每次只换一件事，先等一会儿，再逐个数像素，最后试大块压缩。
+
+计时要看两只钟。主程序从提交 A 到收齐六个结果，用 `perf_counter_ns()` 记下整批经过的时间 $T$。每份任务进函数和出函数时，各读一次 [`thread_time_ns()`](https://docs.python.org/3.13/library/time.html#time.thread_time_ns)。这两次读数之差 $c_i$ 只算当前线程实际花掉的 CPU 时间，睡着和排队等运行的时间都不算。这里每份工作自己只用一个线程，因而
+
+$$
+\text{工作线程平均占用的核数}=\frac{\sum_{i=A}^{F}c_i}{T}.
+$$
+
+先点「逐像素计数」，选中 A。两条并排的色带画的是从进函数到返回的区间。每组下面的细条才是用第二只钟量出的平均核数，中线代表一个核，最右端代表两个。
+
+<PoolCpuLab />
+
+我在 Apple M5 Pro 上用启用了 GIL 的 CPython 3.13.9 跑了这组实验。双线程下，A 从开始到结束经历 168.7 ms，其中自己的 CPU 时间只有 87.6 ms。差出来的 81.1 ms 里，另一个线程有机会接着干。把六份实际消耗加起来，$263.494/263.645\approx 1.00$。换成两个进程，$281.288/154.769\approx 1.82$。**总 CPU 用时反而多了一点，等到最后一份结果的时间却短了约 109 ms。**
+
+这里的逐像素计数故意写成 Python 循环。在[这类 CPython 构建](https://docs.python.org/3.13/library/threading.html#gil-and-performance-considerations)里，同一解释器的线程执行 Python 字节码时要争用全局解释器锁。双进程有各自的解释器，可以同时数。仅凭刚才相差的 81.1 ms，没法继续细分其中多少在等锁，多少在等操作系统调度。
+
+切到「zlib 压缩」。仍然是同一对线程，仍然在做 CPU 计算，这回却用了 1.79 个核。[zlib 处理大块缓冲区时可以释放 GIL](https://docs.python.org/3.13/c-api/init.html#thread-state-and-the-global-interpreter-lock)。再点「等待」，双线程只用了不到 0.01 个核，整批却比单线程少等了约 44%。前者靠两边同时算，后者靠两边同时等。三组做的事情不同，倍速只在同一组内比较。
+
+<a :href="withBase('/examples/pool_cpu_probe.py')" download>下载六任务计时脚本</a>。每个进程事先生成相同的 1 MiB 测试数据，池子预热后每组跑五次。图里展示整批用时居中的那一次，保留那一次的所有起止时刻。脚本不启动 Ray，也没拿模拟像素的速度推算真实解码吞吐量。接到实际视频库时，还要确认它是否自己开了后台线程，当前线程那只钟看不到它们。
+
+还有一项成本，我在计时前就绕开了。两个进程各自有数据，提交时只传工作类型和次数。若解码进程刚刚拿到一大批真实帧，评测进程手上却没有，这笔交接该怎么算？
+
 ## 解码结果有 128 MiB，该由谁拿回来
 
-刚才 `ray.get(ref)` 拿回来的是一个名字和一个计数。把流水线拆成解码、评测两步，情况就变了。假设节点甲解码，节点乙跑主程序。如果我只需要最后一个分数，主程序在哪一行必须看见所有帧？
+回到前面的 Ray 脚本，`ray.get(ref)` 拿回来的是一个名字和一个计数。把流水线拆成解码、评测两步，情况就变了。假设节点甲解码，节点乙跑主程序。如果我只需要最后一个分数，主程序在哪一行必须看见所有帧？
 
 ```python
 frames = decoder.decode.remote(path)       # 解码在甲
@@ -277,7 +303,7 @@ def score_chunks(model, chunks):
 
 如果两张卡各算一半 batch，每一步都要一起更新同一份模型，我会先考虑 [torchrun 和 DDP](https://docs.pytorch.org/docs/stable/elastic/run.html)。这时候两边的同步有算法上的理由，直接删掉等待会改变训练。若是六组互不依赖的消融，平台已经能批量排队、保存各自的日志，直接提交六个 Job 就很方便。
 
-再换成一个[会调用工具的 Agent](./agent-rollout-loss-mask.md)。有的请求一次就答完，有的中途要查两次数据库，等结果回来还要接着生成。评测模型又想一直留在显存里。到了这里，能用几行 Python 决定哪一份接着去哪儿，就很有用了。
+再换成一个[会调用工具的 Agent](./agent-rollout-loss-mask.md)。有的请求一次就答完，有的中途要[并行查三组实验](./agent-prefix-cache-tools.md#三个工具结果都配错了-为什么输入却逐字相同)，等结果回来还要把返回值和原来的调用一一配对，再接着生成。评测模型又想一直留在显存里。到了这里，能用几行 Python 决定哪一份接着去哪儿，就很有用了。
 
 所以我会把问题问得再具体一点。**下一份工作是在提交之前就知道，还是要看上一份的结果才能决定？** 前者常常一张作业表就能写清楚。后者值得把派发逻辑写进程序里，这也是我会从 [Ray Core 的 Task 和 Actor](https://docs.ray.io/en/latest/core/index.html) 开始的地方。
 
@@ -292,4 +318,5 @@ import RayPlacementLab from '../.vitepress/theme/components/RayPlacementLab.vue'
 import RayTransferLab from '../.vitepress/theme/components/RayTransferLab.vue'
 import RayHostPipelineLab from '../.vitepress/theme/components/RayHostPipelineLab.vue'
 import GopSplitLab from '../.vitepress/theme/components/GopSplitLab.vue'
+import PoolCpuLab from '../.vitepress/theme/components/PoolCpuLab.vue'
 </script>

@@ -309,6 +309,60 @@ print(v.storage_offset(), heads.stride(), heads[0, 1, 0].tolist())
 
 先切到「按头交错」，再点头 0。虚框和实色分开了。接着点回头 1，两处竟然又重合了。交错后 V 的起点从 8 变成 4，头步长从 2 变成 6。偏移量恰好在头 1 处相等，$8+2=4+6=10$。换到「雨」「了」也一样，因为两种排布的行步长都是 12。**只验最后一个头，哪怕遍历所有词，也找不出这个错误。**
 
+## 三个词打了九次分，怎么每次都在和自己比
+
+刚才从投影层取出了 V。回头看旁边的 Q、K，我想给「雨」算一行注意力分数。假如有个层能接收两组向量，给每一对打分，设成三个输出通道，喂进去三个词，出来刚好是三行三列。可以直接给它加因果掩码吗？
+
+五道口纳什在[用 einsum 拆解 torch.nn.Bilinear](https://www.bilibili.com/video/BV1De411X7ei/)的[配套笔记](https://github.com/chunhuizhang/llm_aigc/blob/89a15def8d7987033fdc1322d938a0202e9f1843/tutorials/nn_basics/einsum_einops/einsum_bilinear.ipynb)里写了两层循环。外层遍历 128 对输入，内层遍历 40 个输出通道。留意内层那一步，换掉的是权重矩阵，两边拿的始终是外层指定的那一对。把两层循环写成 [`einsum`](https://docs.pytorch.org/docs/2.10/generated/torch.einsum.html)，这个区别缩成了一个字母。
+
+先把 [`Bilinear`](https://docs.pytorch.org/docs/2.10/generated/torch.nn.Bilinear.html) 的偏置关掉，列出逐行打分和全体词对打分各自需要的下标。这里 $t$ 是查询的位置，$s$ 是键的位置，$o$ 是输出通道。每个通道有一张矩阵 $A_o$。
+
+$$
+\begin{aligned}
+Y_{to}&=\sum_{i,j}X_{ti}(A_o)_{ij}K_{tj},\\
+S_{ts}&=\sum_{i,j}X_{ti}A_{ij}K_{sj}.
+\end{aligned}
+$$
+
+第一行的两个输入共用 $t$，所以「雨」只和「雨」算。第二行给键另起一个下标 $s$，却让所有词对共用同一张矩阵。写成 $Q=XA$，第二行就成了熟悉的 $QK^\top$。
+
+在真正的多头注意力里，假设查询和键都是把同一份四维输入右乘各自的投影矩阵得到的，不加偏置。把某个头的两张投影矩阵记成 $W_Q,W_K$，每张只有两列。先把中间两项乘起来，这个头用的双线性矩阵就是 $W_Q W_K^\top$。它虽然有四行四列，每一列却都是 $W_Q$ 那两列的线性组合，秩最多为 2。要是测试里还偷懒让两张投影矩阵一模一样，分数表就会对称。整张转置一遍也查不出错。
+
+下面是我给「下雨了」设计的测试。从开头那张表借来头 0 的三个向量 $(0,1),(4,5),(8,9)$，把这份数各抄一遍给 $X$ 和 $K$。特意挑一张矩阵，让每个词给自己打的分全是零。
+
+$$
+A=\begin{pmatrix}0&-1\\1&0\end{pmatrix},
+\quad (a,b)A=(b,-a).
+$$
+
+这样「雨」的查询是 $(5,-4)$，配上「下」的键得 $5\times0-4\times1=-4$。把两个词反过来，「下」的查询是 $(1,0)$，配「雨」却得 $+4$。只要核对一个偏离对角线的数，就能查出行列有没有写反。
+
+<MhaBilinearLab />
+
+盯住第二行第一列。在「所有词对」里，「雨」只看前两个键，分数为 $(-4,0)$。各除以 $\sqrt2$ 再做 softmax，「下」只分到约 5.58%，拿 0 和 4 加权，读到 3.7768。切到「对调行列」，在这两个可见的格子里只换了一个正负号，读数就变成了 0.2232。
+
+再点「逐行算三路」。这里我故意让三个通道的权重都等于 $A$。每行都把自己和自己比了三次，九个零套上掩码，「雨」读到 2。**三种写法都给了我一张方表，主对角线也逐项相等。** 下面代码的最后一行，正好会放过这种错。
+
+```python
+X = torch.arange(12.).reshape(3, 4)[:, :2]
+K = X.clone()
+A = torch.tensor([[0., -1.], [1., 0.]])
+m = torch.nn.Bilinear(2, 2, 3, bias=False)
+with torch.no_grad():
+    m.weight.copy_(A.expand_as(m.weight))
+
+Y = m(X, K)
+S = torch.einsum("ti,ij,sj->ts", X, A, K)
+torch.testing.assert_close(Y, torch.einsum("ti,oij,tj->to", X, m.weight, K))
+torch.testing.assert_close(S, (X @ A) @ K.T)
+assert Y.shape == S.shape == S.T.shape == (3, 3)
+torch.testing.assert_close(Y.diagonal(), S.diagonal())
+```
+
+我会再加一个测试。固定所有查询，只给「下」的键首维加 1。点一下图里的按钮，轮流切换三种算法。正确的表应该只有第一列动，增量正好是三个查询的首维 $1,5,9$。转置后动的是第一行，增量仍是这三个数。逐行打分也只动第一行，三个通道却只各多了 1。
+
+要是只查掩码之后的权重，「下」只能看自己，分数变了也永远分给自己 100%。把断点往前挪到缩放和掩码之前，看这一列的三个差值，就能把键轴、查询轴和输出通道分清楚。
+
 ## 拼头时为什么又常见一次 contiguous
 
 看 [nanoGPT 的注意力实现](https://github.com/karpathy/nanoGPT/blob/f08abb45bd2285627d17da16daea14dda7e7253e/model.py#L52-L74)，算完注意力，又有一行 `transpose(1, 2).contiguous().view(B, T, C)`。这里要把同一个词的各头结果拼在一起，好交给输出投影。
@@ -324,6 +378,7 @@ print(v.storage_offset(), heads.stride(), heads[0, 1, 0].tolist())
 [← Back to Articles](./)
 
 <script setup>
+import MhaBilinearLab from '../.vitepress/theme/components/MhaBilinearLab.vue'
 import RopePhaseLab from '../.vitepress/theme/components/RopePhaseLab.vue'
 import UlyssesRouteLab from '../.vitepress/theme/components/UlyssesRouteLab.vue'
 import MhaStrideLab from '../.vitepress/theme/components/MhaStrideLab.vue'

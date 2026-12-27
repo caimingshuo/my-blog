@@ -145,6 +145,55 @@ $$
 
 这里比较的是两个实际采样器。真要核对一次 rollout，我会在站号第一步同时记下采样配置、入选 ID 的原始对数概率和截断后的对数概率。对留下的 ID，后者减前者应该等于 $-\log Z$。如果这个差值在不同候选之间还会变，就得回头看是不是还有别的规则改动了分数。想知道哪些路根本走不到，还得看截断边界附近的候选。
 
+## 一次替两条请求抽签，第二条还会有一成机会抽到 123 吗
+
+假如只够查两次，我想让助手多试一条路。把截断关掉，取刚才旧策略的四个权重。两条请求共用站号前的那段历史，我把选开头的两次抽样合成一行。结果第一条查对的机会仍是 15%，第二条却有了 19.42%。模型参数纹丝没动。
+
+我回头翻了五道口纳什[多项式分布及采样](https://www.bilibili.com/video/BV1Vu4y1p7dv/)的[配套代码](https://github.com/chunhuizhang/llm_aigc/blob/33ec3458820ff7bdcdbcad9bc5c6cb0a807ba094/tutorials/nn_basics/multinomail_categorical.ipynb)。开头用 NumPy 掷二十次骰子，返回六个面的**次数**，后面换成 PyTorch，返回的是抽中的**下标**。我把骰子换成站号开头，下面三行各自单独试。
+
+```python
+import torch
+from torch.distributions import Categorical
+
+w = torch.tensor([44., 26., 20., 10.])  # 依次对应 8、9、12、123
+a = Categorical(probs=w).sample((2,))
+b = torch.multinomial(w, 2, replacement=True)
+c = torch.multinomial(w, 2)
+```
+
+前两行[抽样规则相同](https://github.com/pytorch/pytorch/blob/v2.11.0/torch/distributions/categorical.py#L144-L149)。把任一行的两个下标交给 `torch.bincount`，指定 `minlength=4`，得到的计数向量就服从多项式分布。比如 `12` 和 `123` 各来一次，两个顺序合起来是 $2\times0.20\times0.10=4\%$。第三行省下一个参数，恰好用上了 [`torch.multinomial` 默认的无放回抽样](https://docs.pytorch.org/docs/2.11/generated/torch.multinomial.html)。这里得是**同一行抽两次**。把权重复制成两行，每行各抽一次，即使沿用默认值，两条请求也能同时抽到 `123`。
+
+把两条请求抽到的开头分别记为 $I,J$，归一化权重记为 $p_i$。[PyTorch 的这条分支](https://github.com/pytorch/pytorch/blob/v2.11.0/aten/src/ATen/native/Distributions.cpp#L595-L631)把每个权重除以各自独立抽到的指数随机数，再选出前两名。按 [Gumbel-Top-k 论文定理 1](https://arxiv.org/pdf/1903.06059#page=2)，第一条拿走 $i$，第二条只能在剩下的 $1-p_i$ 里分。点图中 `8` 这一行的 `123`，再和最下面的列和对照。
+
+<TokenPairDrawLab />
+
+知道第一条拿了 `8`，第二条抽到 `123` 的机会是 $10/56\approx17.86\%$。可要是日志里只留了第二条，得把第一条可能拿走的几种开头都算进来。
+
+$$
+\begin{aligned}
+\Pr(J=j)&=\sum_{i\ne j}p_i\frac{p_j}{1-p_i},\\
+\Pr(J=\text{123})
+&=0.10\left(\frac{44}{56}+\frac{26}{74}+\frac{20}{80}\right)\\
+&\approx13.87\%.
+\end{aligned}
+$$
+
+同样算出第二条以 `12` 开头的概率约为 24.96%。各条请求接下来独立续写，走 A 或 B 都有一半机会接对，第二条的查对率就是这两个数相加再减半。切到「有放回」，每一行都按原来的比例分配，第二条才回到 15%。
+
+我真正在意的，是至少有一条查对。直接把两条的成功率相加，两条都对时就多算了一次。无放回只管第一个 ID，**两条路仍能把同一个站号送到工具面前**。先 A 后 B，或先 B 后 A，接下来的两个片段还得都写对。
+
+$$
+\Pr(\text{都对})
+=\frac14\left(0.20\frac{10}{80}+0.10\frac{20}{90}\right)
+\approx1.18\%.
+$$
+
+所以至少一次查对的机会约为 $15\%+19.42\%-1.18\%=33.24\%$，高于独立抽两次的 $1-0.85^2=27.75\%$。换成新策略，图上还可以再算一遍。
+
+现在再看那条先 `8` 后 `123` 的日志。要复算这对动作的联合概率，我会保留同组标识、抽取顺序、是否放回，给第二抽记下 $\log(10/56)$。写成 $\log(0.10)$ 会把它当成独立请求，写成 $\log(0.1387)$ 又丢掉了已知第一抽的条件。要是连组号也没留，看到两条不同的路径，我甚至没法判断它们能不能当成两次独立采样。
+
+这还会影响我报给用户看的「单次查对率」。假设攒了一万对这样的记录，打乱以后按两万条请求算平均，期望是 $(15\%+19.42\%)/2\approx17.21\%$。用户自己只发起一次查询，没人事先拿走任何一个 ID，查对率仍然是 15%。拿再多成对的记录去平均，这 2.21 个百分点的差距也留着。想用现成日志估计单独查一次的表现，有个简单办法，按组只取第一条。下面就让每次调用都重新从完整的候选里抽。
+
 ## 两条路都通，为什么五十条记录里一条 B 也没有
 
 排查日志时，我怎么知道 B 被挡在了门外？假设翻完五十条旧策略查对站号的记录，清一色是 `12 | 34`。即使采样器允许走 B，这件事也完全可能发生。
@@ -274,6 +323,7 @@ print(first_diff(sampled, replayed))  # (3, 717, 4513)
 [← Back to Articles](./)
 
 <script setup>
+import TokenPairDrawLab from '../.vitepress/theme/components/TokenPairDrawLab.vue'
 import TokenTailLab from '../.vitepress/theme/components/TokenTailLab.vue'
 import AgentTokenRoundtrip from '../.vitepress/theme/components/AgentTokenRoundtrip.vue'
 import AgentTokenPathOdds from '../.vitepress/theme/components/AgentTokenPathOdds.vue'

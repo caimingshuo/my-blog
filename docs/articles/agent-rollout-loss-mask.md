@@ -204,6 +204,52 @@ $$
 
 这给了我一个检查自定义损失的办法。先关掉两项正则，把比值放在 1，给每个有效位置非零的优势，查掩码和预测行。再拿表里三点验斜率。最后才开正则。特别留意 3.5 那一格，策略梯度虽为零，**分母仍然是 5**。若把它从掩码里删掉，另外四格的权重就从 $1/5$ 涨到了 $1/4$，这格原有的正则梯度也一起丢了。
 
+## 第二轮的梯度，在哪一次写入时变成了零
+
+如果把损失换回交叉熵，模型写下的「7」还有可能丢掉梯度吗？我想让第 6 行对「7」的打分明明收到了梯度，可沿这条路往回查，到某个参数上却变成了零。
+
+五道口纳什的 [AMP 自动混合精度](https://www.bilibili.com/video/BV1eW421w7NJ/)有份[公开笔记](https://github.com/chunhuizhang/pytorch_distribute_tutorials/blob/7f572fd7654024ddaa7ebcf8039c4f4aa86d4eb7/tutorials/amp_autocast_mixed_precision_training.ipynb)。里面用矩阵乘法看 `autocast` 怎样选精度，还写了 `scaler.scale(loss).backward()`。这两步管的事情不同。前者让合适的运算用低精度，后者在反传开始前放大损失，让小梯度经过低精度的那段路时还有数可写。
+
+我给查车的两轮输出各配了一个参数。五个目标都在，仍取平均。每格只有两个选项，正确项比另一项高 $u$ 分。让「查」和「站」的 $u$ 都是 $-1.25x$，模型那个「7」的 $u$ 是 $10\cdot2^{-26}y$，「剩」和「辆」的分差固定为零。系数是我挑的，专门让两轮的梯度相差很远。
+
+取 $x=y=0$，每格对分差的导数都是 $(0.5-1)/5=-0.1$。第 6 行的信号好好的。再乘一次局部导数，两轮传到各自参数的梯度就成了
+
+$$
+\begin{aligned}
+g_x&=2(-0.1)(-1.25)=1/4,\\
+g_y&=(-0.1)(10\cdot2^{-26})=-2^{-26}.
+\end{aligned}
+$$
+
+下面只模拟一个环节。先按精确值算出放大 $S$ 倍的两个分量，强制写一次 FP16，再读回 FP32。假设保留次正规数，舍入到最近值，正中间取偶数。FP16 最小正数是 $2^{-24}$。点「× 2」，第二轮恰好落在零和最小正数的中点，仍写成零。点「× 4」，这次刚好能存下。等读回来再乘四，零就救不回来了。
+
+<AgentAmpScaleLab />
+
+把倍数调到 4096，第一轮存下 1024，第二轮存下 $-2^{-14}$。这时我还想给两个参数合起来的梯度范数设个上限 $C=1/8$。这里裁的是整个向量的长度，和上面按概率比裁 PPO 目标是两回事。
+
+按[混合精度训练论文第 3.2 节](https://arxiv.org/pdf/1710.03740#page=4)，先除回 4096，范数约为 $1/4$，再把两个分量一起缩到原来的一半。第一轮约为 $1/8$，第二轮约为 $-2^{-27}$。后一个数比刚才丢掉的梯度还小，此时已经回到 FP32，能存下了。
+
+反过来，先把长约 1024 的向量裁到 $1/8$，再除以 4096，**交给优化器的整个向量只剩 $1/32768$ 那么长**。记理想的二范数裁剪为 $T_C$，忽略实现里保护分母的小量，只要这次写入没有舍入损失，就有
+
+$$
+\frac{T_C(Sg)}{S}=T_{C/S}(g).
+$$
+
+把上限改成 0.5。原来的梯度已经足够短，正确次序会原样放行。抢先裁剪却还是会把它缩小到原长的约 $1/2048$。再点最大的倍数，第一轮要写入 65536，超过了 FP16 的最大有限值 65504。第二轮倒是保住了，这一步却没法更新。
+
+用 CPU 就能单独核对舍入的那一步。注意把除法放在 `.float()` 之后。如果反缩放也在半精度里做，费劲救回来的第二轮梯度又要被写成零。
+
+```python
+import torch
+
+g = torch.tensor([0.25, -(2 ** -26)], dtype=torch.float32)
+for s in (1, 2, 4, 4096, 262144):
+    saved = (g * s).half()
+    print(s, saved.tolist(), (saved.float() / s).tolist())
+```
+
+图里那次强制转换是手工算例，实际 CUDA 运算在哪一段用 FP16，要看算子和输入。按 [PyTorch 的 AMP 裁剪示例](https://docs.pytorch.org/docs/2.11/notes/amp_examples.html#gradient-clipping)，我会让正向和损失计算留在 `autocast` 里，出来再做缩放反传。同一次更新的微批共用一个倍数，全部累积完才对这个优化器调用一次 `scaler.unscale_(optimizer)`，接着做 `clip_grad_norm_`、`scaler.step(optimizer)` 和 `scaler.update()`。检测到非有限梯度时跳过这次参数更新。若要比较两种分批方式的梯度，我会取反缩放之后、裁剪之前的数。
+
 ## 掩码一格没错，为什么参数往反方向走了
 
 前面那段交叉熵代码在一条轨迹上做 `.mean()`。把它搬到两条轨迹上，我发现自己还得做个选择。两个用户各问一次问题，一个只让模型回一个数字，另一个需要先查站号再回答。后者写了五个 token，它应该有前者五倍的分量吗？
@@ -306,6 +352,7 @@ for name, loss in tests.items():
 [← Back to Articles](./)
 
 <script setup>
+import AgentAmpScaleLab from '../.vitepress/theme/components/AgentAmpScaleLab.vue'
 import ActivationReplayLab from '../.vitepress/theme/components/ActivationReplayLab.vue'
 import AgentRolloutLossMask from '../.vitepress/theme/components/AgentRolloutLossMask.vue'
 import AgentLossWeightLab from '../.vitepress/theme/components/AgentLossWeightLab.vue'

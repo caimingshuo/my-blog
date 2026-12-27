@@ -152,6 +152,48 @@ assert assess(2, .8) == (.2005, .5921, .25, .30)
 assert assess(3, .9)[-1] is None
 ```
 
+## 七张对、三张错，怎么报满分反倒罚得轻
+
+回到报 95% 的十张图。这回先放下温度，单独把这一档改到 100%。三次判错都报了十成把握，可要是逐张算预测概率和对错之间的绝对误差，平均值竟从 0.32 降到了 0.30。
+
+五道口纳什从[销量预测里的 MAE 和 MSE](https://www.bilibili.com/video/BV13z4y1d7CA/)讲到中位数和均值。我把「每天卖出几件」换成「这张图有没有判对」。答案已经选定，这里另报一个 $0$ 到 $1$ 之间的数 $q$，表示相信这个答案正确的程度。即使报到一半以下，也不许改答案。
+
+### 谁希望我报 100%
+
+报分每提高一个百分点，判对的七张各少罚 0.01，判错的三张各多罚 0.01。摊到十张上，平均绝对误差（MAE）就少了 0.004。写成式子更容易看出它会在哪儿停。设这一组答对的比例为 $a$，则
+
+$$
+\mathrm{MAE}(q)=a(1-q)+(1-a)q=a+(1-2a)q.
+$$
+
+只要对的过半，斜率就为负，一路加到 1 最划算。错的过半就报 0。换成原来 65% 那组，五对五错，怎么报都罚 0.5。把十个 0 和 1 排好序，正好是[中位数最小化绝对误差](https://arxiv.org/abs/0912.0902)的三种情形。打平时中间两个数之间的任意值都行。
+
+前面算的 Brier 就是单列均方误差（MSE）。五道口纳什在[另一份比较平方误差与交叉熵的代码](https://github.com/chunhuizhang/llm_aigc/blob/89a15def8d7987033fdc1322d938a0202e9f1843/tutorials/nn_basics/loss/mse_crossentropy.ipynb)里把各类别的平方误差求和。若把「对」和「错」两列都算上，误差互为相反数，平方和会翻倍。比如把报 95% 这组的 0.2725 算成 0.5450，最低点仍在 70%，恰好是七个 1 和三个 0 的算术平均值。
+
+把前面配方得到的 $a(1-a)+(q-a)^2$ 中的样本比例 $a$ 换成给定信息后真正的答对概率 $p$，就得到了期望损失。偏离 $p$ 多少，就额外罚这个偏差的平方。**只有如实报出 $p$ 才能让期望损失最低。** 这叫[严格适当评分规则](https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf)。逐张算 MAE 做不到这一点。前面的 ECE 也取了绝对值，不过它先求组内平均，七对三错时报 70% 就能让这一组的偏差归零。
+
+<CalibrationScoreLab />
+
+先把 95% 那组拖到 100%，这十张的 MAE 降到 0.30，Brier 却从 0.2725 升到 0.30。再点「都报 75%」和「按组报正确率」。两次按相同分数分组，ECE 都是零。后一次的 Brier 怎么还少了 0.0325？
+
+### 被 75% 抹掉的那一项
+
+照 [Murphy 的分解](https://www.jma.go.jp/jma/jma-eng/jma-center/nwp/outline2013-nwp/pdf/outline2013_Appendix_A.pdf#page=7)，把当前报分相同的图并成一组。每组报 $q_g$，实际正确率为 $a_g$，权重 $w_g$ 等于张数除以 40。各组正确率的加权平均始终是 0.75。把前面的组内差异加权求和，得到 $0.75-\sum_g w_g a_g^2$。中间减去再加回 $0.75^2$，凑出一项方差，整份答卷的 Brier 就能写成
+
+$$
+\begin{aligned}
+\mathrm{Brier}&=0.75(1-0.75)-D+C,\\
+D&=\sum_g w_g(a_g-0.75)^2,\\
+C&=\sum_g w_g(q_g-a_g)^2.
+\end{aligned}
+$$
+
+四组分别报 80%、50%、100%、70%，校准误差项 $C=0$。分辨率 $D$ 量的是各组正确率相隔多远，四项平方取平均得 0.0325。全报 75% 时，只剩一组，$D$ 也归零，Brier 就从 0.1550 回到 0.1875。假如只够复核十张，前一种报法还能指出五对五错的那一档。
+
+再点「都报 75%」，只把原来 95% 那档改报 74%。十张图从大组里分了出来，另三十张的正确率变成了 $23/30$。这回两组都有偏差，ECE 从零升到 2.25 个百分点，Brier 却略降到 0.1873。一个数只管偏差，另一个数还计入了把较难的题分出来的好处。
+
+这几种报法都是看完答案才定的。尤其是十张全对就填 100%，下一批里只要有一张报了满分却答错，对数损失就会变成无穷大。真要用这 40 张图调分，我想先试试只拟合一个温度。
+
 ## 如果温度由这 40 张图来定
 
 刚才挑了 1 和 2 试算。既然 2 的负对数似然更低，再往上调一点会更好吗？
@@ -283,6 +325,7 @@ assert enough(281) < .95 <= enough(282)
 [← Back to Articles](./)
 
 <script setup>
+import CalibrationScoreLab from '../.vitepress/theme/components/CalibrationScoreLab.vue'
 import CalibrationLikelihoodLab from '../.vitepress/theme/components/CalibrationLikelihoodLab.vue'
 import CalibrationSampleLab from '../.vitepress/theme/components/CalibrationSampleLab.vue'
 import CalibrationRiskLab from '../.vitepress/theme/components/CalibrationRiskLab.vue'

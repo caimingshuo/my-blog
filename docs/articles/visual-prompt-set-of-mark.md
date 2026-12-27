@@ -223,6 +223,49 @@ $$
 
 真的跑模型时，我会给每个原始掩码留一个固定的内部 ID，再独立打乱画在图上的编号。每次按当轮映射把答案还原成内部 ID。这样，同一组候选换号后改选了别的区域，和加入新候选后改选了别的区域，才分得开。若想排查是新标记挡住了邮票，还是模型在相似选项中摇摆，还可以保留同样的候选，把编号移出邮票、用引线连接，再比较同一批图。
 
+## 左右各找一枚，怎么交上来两个 3 号
+
+把刚才八道单选题里的任意一张图拿出来，换个要求。「左边的邮票涂绿色，右边的涂蓝色，各交一个编号。」我把左票和右票分别当成一道题，各自挑 IoU 最高的候选。两边都有答案。等程序涂完，绿色一点没剩，蓝色盖在了它上面。
+
+五道口纳什有一期讲[指派问题和匈牙利算法](https://www.bilibili.com/video/BV1KS4y1R7eY/)。我给这两枚邮票故意造了一次分割错误，好看看什么时候连「选得最像的那个」都得改。
+
+每枚邮票仍有四列五行。3 号把同款花纹认成了一组，左边二十格全选，右边又带上三列。它是一张有两块的掩码。4 号倒是只选了左票，可只选到前两列。跟左票算 IoU，3 号得 $20/35=4/7$，略胜 4 号的 $10/20=1/2$。跟右票算，3 号还能拿 $15/40=3/8$，4 号一格也没碰着。这里最容易算错的是分母 40。左票的二十格虽然都落在右票外面，算并集时每格都要算进去。
+
+<StampAssignmentLab />
+
+先让左票挑走 3 号，再把剩下的 4 号塞给右票，两项加起来只有 $4/7$。点「一对一」，看看谁换了答案。左票让出 3 号只亏 $4/7-1/2=1/14$，右票拿到手却多赚 $3/8$。**左票和 3 号重叠得更多，右票却更需要它。** 交换后总 IoU 升到 $7/8$。
+
+把代价写成 $1-\mathrm{IoU}$，左、右各占一行，3、4 号各占一列。用[匈牙利算法](https://www.math.u-szeged.hu/~hajnal/courses/BSc_Opkut/Kuhn.pdf)手算，先给每行减去这一行的最小值，再给每列减去这一列的最小值。
+
+$$
+\begin{aligned}
+C&=\begin{pmatrix}3/7&1/2\\5/8&1\end{pmatrix}\\
+&\longrightarrow\begin{pmatrix}0&1/14\\0&3/8\end{pmatrix}
+\longrightarrow\begin{pmatrix}0&0\\0&17/56\end{pmatrix}.
+\end{aligned}
+$$
+
+为什么敢减？这里要求配满，每种合法分法都会从每行、每列恰好取一次，减掉的总数一样。现在右上和左下能各取一个零，行列互不冲突。矩阵里已经没有负数，谁也没法比这两个零更便宜。这道两行的小题到这里就解完了。
+
+保持「一对一」，把 3 号在右票上选中的范围收窄到一列。左票拿 3 号能得 $4/5$，让出它得亏 $3/10$，这回右票只能多赚 $1/8$。两条线这就换了回来。看看右票分到的 4 号，IoU 明明是零，程序还得交一个号码。要求两行配满，就得接受这个结果。
+
+把范围调回三列，再点「允许漏配」。给每张没找到搭档的邮票收一笔代价 $c$，闲置候选免费。默认 $c=0.69$，明明右票配 3 号只花 $5/8=0.625$，怎么还让它空着？要把 3 号从左票手里拿过来，还得补上刚才那 $1/14$。两笔合计 $39/56\approx0.6964$。把滑块挪到 0.70，两条线一起变了。
+
+用视频简介提到的 [SciPy 接口](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linear_sum_assignment.html)复算，在两个候选右边多加两列空位，这样两枚邮票也能同时漏配。每一列最多选一次，只给一列空位，就至少得用掉一个真实编号。文档注明这里用的是改进的 Jonker–Volgenant 算法。上图直接枚举这几种分法。
+
+```python
+from scipy.optimize import linear_sum_assignment
+
+for c in (0.69, 0.70):
+    cost = [[3/7, 1/2, c, c], [5/8, 1, c, c]]
+    _, cols = linear_sum_assignment(cost)
+    print([[3, 4, None, None][j] for j in cols])
+# [3, None]
+# [4, 3]
+```
+
+这套打分只用来诊断「要交两个不同编号，现有候选能做到多好」。[COCO 的评测代码](https://github.com/cocodataset/cocoapi/blob/master/PythonAPI/pycocotools/cocoeval.py#L250-L298)会按检测分数排序，在各个 IoU 门槛下分别匹配。真要落笔改色，还得看看图里的橙色格子。即使交了两个不同编号，3 号和 4 号仍有十格重叠。想把两种颜色涂准，得拆开 3 号，让左右两枚各有一张完整的掩码。
+
 ## 还缺一枚邮票时，该把什么交给谁
 
 原始 SoM 的一条做法是先生成不同粒度的区域。目标很小时，我还想试另一条路线。先给 [Grounding DINO](https://arxiv.org/abs/2303.05499) 一个短语 `postage stamp`，保留两枚邮票的候选框。把框作为空间提示交给 [SAM](https://github.com/facebookresearch/segment-anything)，取出更贴边的掩码。最后把两个区域标回包含仙人掌的原图，让视觉语言模型处理「靠近哪一张」的关系。这里是另一个可以实现的方案，表里那三行分数都来自前面的手绘实验。
@@ -238,6 +281,7 @@ $$
 [← Back to Articles](./)
 
 <script setup>
+import StampAssignmentLab from '../.vitepress/theme/components/StampAssignmentLab.vue'
 import StampCutLab from '../.vitepress/theme/components/StampCutLab.vue'
 import StampNmsLab from '../.vitepress/theme/components/StampNmsLab.vue'
 import PostcardMarkLab from '../.vitepress/theme/components/PostcardMarkLab.vue'

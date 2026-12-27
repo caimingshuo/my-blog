@@ -111,9 +111,41 @@ print(len(a), len(b), k)  # 0324 得到 46 46 25，旧版会先触发断言
 
 回到日志助手，两个测试都得留。换实验号时，要能区分两次调用。原样回放时，相同的输入应当保持稳定。只做第二个测试，恰好会把漏写工具调用的模板判成满分。这个失败方向和[站号 1234 的分词实验](./agent-token-roundtrip.md)正好互补。那边是不同的 ID 能拼出同一句话，这边是不同的调用竟能产生同一串 ID。
 
+## 三个工具结果都配错了，为什么输入却逐字相同
+
+既然已经能在模板里找到实验号，再加一次追问。「把 17、71、23 号的 GPU 空闲率放在一起，哪组最高？」助手连续发起三次 `read_gpu_trace`，用 A、B、C 标记这三次调用。假设真实结果依次是 14%、62%、35%。最先返回的却是 71 号，接着是 23 号，最后才轮到 17 号。
+
+五道口纳什那期[函数调用和参数生成](https://www.bilibili.com/video/BV1cH4y1c7Xj/)的[数据库例子](https://github.com/chunhuizhang/llm_aigc/blob/89a15def8d7987033fdc1322d938a0202e9f1843/tutorials/agents/oai_function_call_rag.ipynb)里，有一行很容易从眼前滑过去。程序提取第一个调用的函数名和查询语句时，另外存下了 `tool_calls[0].id`。查完数据库，把这个值填进结果的 `tool_call_id`。眼下三个函数名都一样，只凭名字已经分不清了。
+
+我把同一份完成记录写成两份日志，只让结果正文携带空闲率。第一份如实保留 B 拿到 62%、C 拿到 35%、A 拿到 14%。第二份犯个很常见的错，用 `zip` 把发起列表和完成列表按下标拉在一起。于是 A 领走 62%、B 领走 35%、C 领走 14%。**两份日志都有三个不同的 ID，每份都恰好用完了 A、B、C。**
+
+<ParallelToolLab />
+
+保持「BCA」和「只写空闲率」，在前两个按钮之间来回切。上面的三根连线全换了，下面的输入一个 token 都没变。打开上一节的 [0324 模板](https://huggingface.co/deepseek-ai/DeepSeek-V3-0324/blob/e9b33add76883f293d6bf61f6bd89b497e80e335/tokenizer_config.json)，找到处理 `role == 'tool'` 的那一段。它按消息顺序拼接结果正文，没把调用 ID 写进去。两份日志的正文都是 62%、35%、14%，所以**这两份日志互相比，119 个 token 全相同**。
+
+图中绿色条另有一个固定的对照，假设三条结果按发起顺序 A、B、C 写入。刚才两份日志各自和这条基准比，都只共享前 93 个位置。点「按 ID 归位」，从保留了真实来源的完成记录出发，把 A 的结果先写回，前缀才恢复到 119。点「同时写实验号」，每份结果正文里再带上自己的 `run_id`。这组数据多用 15 个 token，换来一件具体的好处，即使模板没有保留调用 ID，也能从正文看出 62% 属于 71 号。
+
+在程序里，我会在派发时记住任务和调用的关系，等任务完成时直接查回来。这里假设三次调用都通过参数检查且正常返回。
+
+```python
+from concurrent.futures import as_completed
+
+ids = [call.id for call in calls]
+assert len(ids) == len(set(ids))
+pending = {pool.submit(execute, call): call.id for call in calls}
+by_id = {pending[f]: f.result() for f in as_completed(pending)}
+outputs = [by_id[key] for key in ids]
+```
+
+这和 [Ray 那六个任务](./ray-job-task-actor.md#两条时间线一直重叠-为什么只用到一个核)一样，可以把执行和交付分开。谁先算完，谁就能让出执行位置。到写对话历史时，仍然可以按发起顺序排。已经按位置贴错的 ID，事后再排序也救不回来。
+
+<a :href="withBase('/examples/parallel_tool_probe.py')" download>下载并行结果回放脚本</a>。我用固定版本的模板和分词器跑了六种完成顺序、三种写法、两种结果格式，共 36 组。三次调用若等可能地按任意次序完成，按位置配对只有 $1/6$ 的机会全对。三项各有 $1/3$ 的机会配对正确，平均要错两项。实际耗时可能偏向某种次序，这个概率只用于演算。
+
+以上是本地模板的行为。回到 [Claude 并行工具调用](https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use)，每次调用要用 `tool_use_id` 对应一条结果，全部结果放在紧接着的同一条用户消息里，排在文字之前。这里的 93 和 119 都不能换算成它的缓存账单。
+
 ## 前 25 个位置完全相同，为什么查 71 还会读到 17
 
-现在已经有了两条能区分实验号的输入。要是把前 25 个位置算好，接着分别跑两段后缀，能不能直接把同一个缓存对象传两次？
+先把 23 号收起来，回到最初那两条各有 46 个 token、只差一个实验编号的输入。要是把前 25 个位置算好，接着分别跑两段后缀，能不能直接把同一个缓存对象传两次？
 
 五道口纳什在 [HF Transformers 中的 KV cache](https://www.bilibili.com/video/BV1VpU6YcEuS/) 的[配套实验](https://github.com/chunhuizhang/llm_inference_serving/blob/a422fbaf8a3360d304ab107fa212011ffd7e0378/tutorials/cache/use_cache_past_key_values.ipynb)里，用 GPT-2 把第一次返回的 `past_key_values` 交给下一步，再比较新旧张量的形状。沿一条对话往后走，每多存一个位置都合情合理。把下一步改成两条平行的追问，就得先弄清楚**谁在改这份历史**。
 
@@ -230,7 +262,7 @@ assert two_calls(20, 2, keep_c=True, mark_end=False) == (9216, 0, 13081.6)
 
 如果每轮都要查日志，把日志查询藏到搜索后面，反而会把最常走的路径拉长。我会让它常驻，保留固定的描述和参数顺序。查看某张卡的时间线只在排查慢请求时才需要，放进按需发现更合适。缓存断点可以落在最后一个常驻工具上，[延迟加载工具本身不能同时标记缓存断点](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool)。
 
-做比较时，我会先检查调用记录里的实验号和工具返回是否成对保留。然后固定同一组问题，分别记录每轮读回了多少 token、写入了多少、调用了几次搜索，以及从提问到拿到正确实验编号和时间区间一共用了多久。本地跑两条独立追问时，还会把每条追问单独重算一次，逐位置核对复用后的分数。要是新工具描述只写「性能查询」，结果搜出来的全是训练指标，缓存命中得再漂亮，17 号实验慢在哪儿也没人知道。
+做比较时，我会先检查调用记录里的实验号、调用 ID 和工具返回是否对应，再故意把完成顺序颠倒一次，看配对有没有跟着变。然后固定同一组问题，分别记录每轮读回了多少 token、写入了多少、调用了几次搜索，以及从提问到拿到正确实验编号和时间区间一共用了多久。本地跑两条独立追问时，还会把每条追问单独重算一次，逐位置核对复用后的分数。要是新工具描述只写「性能查询」，结果搜出来的全是训练指标，缓存命中得再漂亮，17 号实验慢在哪儿也没人知道。
 
 ## 延伸阅读
 
@@ -248,4 +280,5 @@ import AgentPrefixLab from '../.vitepress/theme/components/AgentPrefixLab.vue'
 import CausalPrefixLab from '../.vitepress/theme/components/CausalPrefixLab.vue'
 import ToolTemplateLab from '../.vitepress/theme/components/ToolTemplateLab.vue'
 import KvBranchLab from '../.vitepress/theme/components/KvBranchLab.vue'
+import ParallelToolLab from '../.vitepress/theme/components/ParallelToolLab.vue'
 </script>
