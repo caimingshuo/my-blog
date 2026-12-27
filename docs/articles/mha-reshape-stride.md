@@ -188,6 +188,57 @@ print(sdpa(q, k, a, attn_mask=allow)[0, 0, 0, 0].item())
 
 切到「缓存 1 词」，看第一个新增查询「雨」。这里把头 0 的首通道 $[0,4,8]$ 当作读数尺。按左上角对齐读到 0，按绝对位置对齐得到 2，直接放开得到 4。三种写法的输出形状相同，一次就能用数值分清漏读、正确和偷看。
 
+## 三个词都看得见，「了」怎么还读错了
+
+上面那张表有个盲点。把零向量转任意角度，得到的还是零。就算程序把「了」的位置写成了 0，只要掩码算对，测出来照旧是 4。我想换一组 Q、K，让位置写错时也能从输出里看出来。
+
+先看五道口纳什的 [Sin Position Encoding 的简洁实现（RoPE 基础）](https://www.bilibili.com/video/BV1KN411p73o/)。在[他的正余弦编码笔记](https://github.com/chunhuizhang/bert_t5_gpt/blob/c8b73f6eac02fe6a548a286c52405eed1324d8c6/tutorials/sin_position_encoding.ipynb)里，位置是十行一列，通道编号 0、2、4 排成一行。两者广播，每个位置就有了三个角度。对第 $i$ 对通道，每走一个词，角度增加 $\omega_i=10000^{-2i/d}$ 弧度，这里 $d=6$。
+
+把正弦和余弦两张表沿最后一轴叠起来，得到 $[10,3,2]$，再把后两维压成 6。把笔记里的 `stack` 改成沿第二轴叠放，展平以后形状完全一样，每一对的搭档却换了。只验第 0 行就够区分下面这两种排法。
+
+| 叠放后再展平 | 第 0 行 |
+| --- | --- |
+| 每个频率各放一对 | 0，1，0，1，0，1 |
+| 先放三列正弦，再放三列余弦 | 0，0，0，1，1，1 |
+
+[原始 Transformer](https://arxiv.org/pdf/1706.03762#page=6)把位置编码加到词嵌入上。单独抽出一个频率，记 $u_t=(\sin(t\omega),\cos(t\omega))$。套一下两角差的余弦公式，就有 $u_m^\top u_n=\cos((n-m)\omega)$。要是先加上词向量，展开内积时还会有词和位置的交叉项。
+
+从这里我沿着 [RoFormer 第 3.2 节](https://arxiv.org/pdf/2104.09864#page=4)往缓存解码多走一步。让正弦和余弦做旋转矩阵的系数。取一个二维头，记逆时针旋转 $\phi$ 的矩阵为 $R(\phi)$，对查询和键分别转过各自位置指定的角度。
+
+$$
+\begin{aligned}
+\tilde q_m &= R(m\omega)q,\quad
+\tilde k_n = R(n\omega)k,\\
+\tilde q_m^\top\tilde k_n
+&= q^\top R((n-m)\omega)k.
+\end{aligned}
+$$
+
+第一支向量转置，旋转角度就取了负号。固定内容 $q,k$，两边都往后挪十个词，内积不变。下面把所有 $q,k$ 都设成 $(1,0)$，于是转完正好是 $(\cos\phi,\sin\phi)$。默认用第一对通道的 $\omega=1$，也可以拖动转角看看别的频率。
+
+写回开头的四维张量时，还有个轴要核对。假设两头共用转角，三行角度表算出的余弦要整形成 `[1,1,3,1]`，才能沿两个头广播。假如在换轴前就旋转，输入还是 `[1,3,2,2]`，余弦就要排成 `[1,3,1,1]`。碰巧词数和头数一样时，广播错了也不会报错。
+
+<RopePhaseLab />
+
+缓存里存着已经转过的「下、雨」两个键。现在只处理「了」，它在新张量里是第 0 行，在整句里是第 2 行。右图把新来的 Q、K 都按第 0 行旋转，旧键原封不动。掩码始终允许它读全部三个词。
+
+先点「雨」。原先相位差是 $1-2=-1$，漏加缓存长度后成了 $1-0=1$。余弦相同，内积都是 0.5403。再点「了」，自己对自己的内积也始终是 1。**只查最近两个键，这个错误又躲了过去。**
+
+点回「下」。它的内积从 $\cos 2\approx-0.4161$ 跳到 1，和「了」打平了。两端分到相同的权重，拿 0、4、8 加权平均，必然又回到中点 4。正确结果约为 5.2108。刚才「雨」的内积虽然没动，它分到的权重却从 34.6% 降到了 26.5%。下面让最后一个键兼任查询，把三个内积各除以 $\sqrt 2$ 再算权重。
+
+```python
+def last_read(pos):
+    angle = torch.tensor(pos, dtype=torch.float64)
+    keys = torch.stack((angle.cos(), angle.sin()), dim=-1)
+    weights = ((keys @ keys[-1]) / 2**0.5).softmax(dim=0)
+    return (weights @ keys.new_tensor([0, 4, 8])).item()
+
+print(round(last_read([0, 1, 2]), 4), round(last_read([0, 1, 0]), 4))
+# 5.2108 4.0
+```
+
+拖动「整句起点」，两边的指针都在转，两个读数却各自不动。整句平移只能检查相对位置有没有保持。要查漏加缓存长度，得把整句末行和分段解码的同一行逐项对上，尤其别跳过缓存最远端的那个键。另一个[查 17 号和 71 号实验的例子](./agent-prefix-cache-tools.md#前-25-个位置完全相同-为什么查-71-还会读到-17)里，位置多算了 21 个，原因就出在两条请求共用的缓存对象上。
+
 ## 两张卡把数据原样送回，为什么还会偷看
 
 刚才只要弄清「了」在整句的第几行就行。要是把它放到另一张卡上，两张卡各自都有一个第 0 行，谁来给它们排先后？
@@ -273,6 +324,7 @@ print(v.storage_offset(), heads.stride(), heads[0, 1, 0].tolist())
 [← Back to Articles](./)
 
 <script setup>
+import RopePhaseLab from '../.vitepress/theme/components/RopePhaseLab.vue'
 import UlyssesRouteLab from '../.vitepress/theme/components/UlyssesRouteLab.vue'
 import MhaStrideLab from '../.vitepress/theme/components/MhaStrideLab.vue'
 import MhaSourceLab from '../.vitepress/theme/components/MhaSourceLab.vue'

@@ -111,6 +111,39 @@ print(len(a), len(b), k)  # 0324 得到 46 46 25，旧版会先触发断言
 
 回到日志助手，两个测试都得留。换实验号时，要能区分两次调用。原样回放时，相同的输入应当保持稳定。只做第二个测试，恰好会把漏写工具调用的模板判成满分。这个失败方向和[站号 1234 的分词实验](./agent-token-roundtrip.md)正好互补。那边是不同的 ID 能拼出同一句话，这边是不同的调用竟能产生同一串 ID。
 
+## 前 25 个位置完全相同，为什么查 71 还会读到 17
+
+现在已经有了两条能区分实验号的输入。要是把前 25 个位置算好，接着分别跑两段后缀，能不能直接把同一个缓存对象传两次？
+
+五道口纳什在 [HF Transformers 中的 KV cache](https://www.bilibili.com/video/BV1VpU6YcEuS/) 的[配套实验](https://github.com/chunhuizhang/llm_inference_serving/blob/a422fbaf8a3360d304ab107fa212011ffd7e0378/tutorials/cache/use_cache_past_key_values.ipynb)里，用 GPT-2 把第一次返回的 `past_key_values` 交给下一步，再比较新旧张量的形状。沿一条对话往后走，每多存一个位置都合情合理。把下一步改成两条平行的追问，就得先弄清楚**谁在改这份历史**。
+
+我把上面 0324 模板产生的两串 ID 原样取来，给一个随机初始化的两层 Llama 做前向。它的词表足够容纳这些编号，没有学过这些词的意思。所有输入都已给定，不让它自己采样，这样才能对齐同一个位置的分数。把公共部分记成 $P$，两段后缀记成 $S_{17}$ 和 $S_{71}$。它们各有 21 个 token，只有开头那个实验号不同。
+
+先从头计算 $P+S_{71}$，留下最后 21 行 logits 当答案。再跑下面这几行，`forward` 的实现见下载脚本。
+
+```python
+base = prefill()                 # 已有 25 个位置
+first = base
+forward(A, first)                # A 是实验 17 的后缀
+print(base.get_seq_length())     # 46
+actual = forward(B, base)        # B 是实验 71 的后缀
+print(base.get_seq_length())     # 67
+```
+
+我用的是 Transformers 4.57.6 的普通全注意力层。[DynamicLayer.update](https://github.com/huggingface/transformers/blob/v4.57.6/src/transformers/cache_utils.py#L98-L126) 把拼长后的键和值写回对象。给 `first` 起个新名字，仍和 `base` 指向同一份缓存。第二次调用接着已有 46 个位置往下算，71 号的首个 token 落在第 47 位。它能看见 17 那一整段，[相对于公共前缀的位置](./mha-reshape-stride.md#三个词都看得见-「了」怎么还读错了)也跟着变了。
+
+<KvBranchLab />
+
+拖到最后一个位置。两次排第一的都是 ID 51008，足以让一个只查最后一步贪心输出的测试通过。可这一行里差得最远的两个对应分数仍相差 0.06015。再退到第 5 个位置，第一名从 3351 换成 111113。21 行里共有 6 行换了第一名。
+
+怎么确认偏差恰好来自多出来的历史？我关掉缓存，直接把 $P+S_{17}+S_{71}$ 这 67 个位置一次送进去。末尾 21 行与上面出错的增量计算逐项相同。**增量计算准确地算出了另一段对话的结果。**
+
+两条追问要同时跑，可以在写入任一后缀之前，[为每条分支分别深复制公共前缀](https://huggingface.co/docs/transformers/v4.57.1/en/kv_cache)。复制有成本。这里每层有 4 个查询头，只有 2 个 KV 头，每头 16 维。按双精度算，一份前缀的有效张量占 $2\times 2\times 2\times 16\times 25\times 8=25{,}600$ 字节，前两个 2 分别代表 K 和 V 两类张量、两层。保留原件再做两份深复制，单是这段前缀就占 75 KiB。
+
+如果串行执行且独占这份缓存，可以等 17 完成，再用 [`base.crop(25)`](https://github.com/huggingface/transformers/blob/v4.57.6/src/transformers/cache_utils.py#L140-L154) 截回分叉点。这个办法要求旧位置都还在，滑动窗口已经淘汰的内容无法靠裁短取回。最后试试图里的「重复送入前缀」。即使分支已经隔离，缓存里有 $P$ 时又把 $P$ 发一遍，仍会读错。
+
+<a :href="withBase('/examples/kv_branch_probe.py')" download>下载四种分支写法和逐位置校验脚本</a>。我在 CPU 上用 PyTorch 2.11.0、双精度和固定种子 17 跑出的结果如图。不同环境下末位数值可能变化，脚本用 $10^{-10}$ 的绝对容差核对完整回放。这里能直接读写本地模型的状态。回到托管 API，能观察的则是服务返回的缓存用量。
+
 ## 一次请求能同时读缓存、写缓存吗
 
 能。回到 Claude 那次改系统时间的请求，A 命中后，更新的 B 和跟在后面的 C 又要写入。D 位于最后一个断点之外，按普通输入计。假定时间字符串替换前后长度一样，三项加起来刚好是 9,472。
@@ -197,7 +230,7 @@ assert two_calls(20, 2, keep_c=True, mark_end=False) == (9216, 0, 13081.6)
 
 如果每轮都要查日志，把日志查询藏到搜索后面，反而会把最常走的路径拉长。我会让它常驻，保留固定的描述和参数顺序。查看某张卡的时间线只在排查慢请求时才需要，放进按需发现更合适。缓存断点可以落在最后一个常驻工具上，[延迟加载工具本身不能同时标记缓存断点](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool)。
 
-做比较时，我会先检查调用记录里的实验号和工具返回是否成对保留。然后固定同一组问题，分别记录每轮读回了多少 token、写入了多少、调用了几次搜索，以及从提问到拿到正确实验编号和时间区间一共用了多久。要是新工具描述只写「性能查询」，结果搜出来的全是训练指标，缓存命中得再漂亮，17 号实验慢在哪儿也没人知道。
+做比较时，我会先检查调用记录里的实验号和工具返回是否成对保留。然后固定同一组问题，分别记录每轮读回了多少 token、写入了多少、调用了几次搜索，以及从提问到拿到正确实验编号和时间区间一共用了多久。本地跑两条独立追问时，还会把每条追问单独重算一次，逐位置核对复用后的分数。要是新工具描述只写「性能查询」，结果搜出来的全是训练指标，缓存命中得再漂亮，17 号实验慢在哪儿也没人知道。
 
 ## 延伸阅读
 
@@ -214,4 +247,5 @@ import CacheLookbackLab from '../.vitepress/theme/components/CacheLookbackLab.vu
 import AgentPrefixLab from '../.vitepress/theme/components/AgentPrefixLab.vue'
 import CausalPrefixLab from '../.vitepress/theme/components/CausalPrefixLab.vue'
 import ToolTemplateLab from '../.vitepress/theme/components/ToolTemplateLab.vue'
+import KvBranchLab from '../.vitepress/theme/components/KvBranchLab.vue'
 </script>

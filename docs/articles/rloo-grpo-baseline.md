@@ -270,6 +270,89 @@ $$
 
 前面 Dr. GRPO 讨论的标准差改变了每组的梯度，这里重抽的规则决定哪些组进分母。要分清它们，我会把生成份数、保留份数和每题重试次数一起记下来。上面按组逐次抽，实际成批生成可能多出一截，回答又有长短，不能直接把份数换算成训练时间。
 
+## 四份全对，扔掉的 KL 梯度有多大
+
+先别扔掉那组全对的 42。前面能把 $a_i$ 约掉，靠的是同分组对更新毫无贡献。现在把开头暂时关掉的 KL 惩罚加回损失里，看看这个条件还在不在。
+
+五道口纳什在 [GRPO 中的 KL 散度、正反向与无偏估计](https://www.bilibili.com/video/BV1rsAXe7EZs/)的[配套笔记](https://github.com/chunhuizhang/llm_rl/blob/6a81b2d5b712aa0ef6fff1b19c4853d1dba0f15c/tutorials/r1-k1.5/grpo_kl.ipynb)里，从正态分布采样，比较了三种估计量的均值和波动。我只取第三种 K3，换回 42 和 41，这样除了查均值，还能逐项核对导数。
+
+把当前策略写成 $Q=(q,1-q)$，取 $q=\sigma(z)=0.8$，固定参考策略 $P=(0.5,0.5)$。按笔记的叫法，反向 KL 是 $D(Q\|P)$，正向 KL 是 $D(P\|Q)$。以下算的是要**最小化的惩罚项**对 $z$ 的导数，系数取 1。放回开头的上升方向时要减去它。
+
+对答案 $y$，记 $r_y=P(y)/Q(y)$，定义 $k_y=r_y-1-\log r_y$。按当前策略抽样，$\mathbb E_Q[r_y]=\sum_y P(y)=1$，前两项抵消，留下 $\mathbb E_Q[k_y]=D(Q\|P)$。这就是估计值无偏的来历。
+
+可自动微分拿到的是已经抽完的答案。固定 $y$，利用开头算过的 $s_y=\partial_z\log Q(y)=y-q$，有 $\partial_z k_y=(1-r_y)s_y$。
+
+| 答案 | 抽中概率 | $r_y$ | K3 | 固定答案求导 |
+| --- | ---: | ---: | ---: | ---: |
+| 42 | 0.8 | 0.625 | 0.09500 | 0.075 |
+| 41 | 0.2 | 2.5 | 0.58371 | 1.200 |
+
+四份全对时，策略项四个优势都是零，KL 这列取平均却留下 **0.075**。四份全错更大，留下 1.2。按原来的四次独立采样，这两类组对每次尝试的平均导数合计贡献 $0.8^4\times0.075+0.2^4\times1.2=0.03264$。若把它们一起扔掉再补抽，上一节那步抵消就用不上了。
+
+再看全部样本。最后一列加权得到 $0.8\times0.075+0.2\times1.2=0.3$。把两个 KL 都对 $z$ 求导，却看到了这样的对应关系。
+
+$$
+\begin{aligned}
+\partial_z D(Q\|P)&=q(1-q)\log\frac q{1-q}\\
+&\approx0.22181,\\
+\partial_z D(P\|Q)&=q-0.5=0.3.
+\end{aligned}
+$$
+
+**均值对上反向 KL，固定样本反传的平均导数却对上正向 KL。** 这点在 [Shah 等人附录 F.4](https://arxiv.org/pdf/2512.21852#page=22)里有更一般的推导。其实不必碰巧选中八成这个数。把表中最后一列按当前策略加权，就能用上留一法那里出现过的恒等式 $\sum_y Q(y)s_y=0$。
+
+$$
+\begin{aligned}
+&\sum_y Q(y)(1-r_y)s_y\\
+&=\sum_y (Q(y)-P(y))s_y\\
+&=-\sum_y P(y)s_y\\
+&=\partial_z D(P\|Q).
+\end{aligned}
+$$
+
+要让导数也对上反向 KL，究竟还差哪一项？对完整的期望用一次乘积法则。
+
+$$
+\begin{aligned}
+\partial_z\sum_y Q(y)k_y
+&=\sum_y Q(y)\partial_z k_y\\
+&\quad+\sum_y Q(y)k_y s_y.
+\end{aligned}
+$$
+
+第一项是 0.3，第二项约为 $-0.07819$。把 $z$ 往上拨一点，42 更常出现，41 更少出现。偏偏 41 那一行的 K3 大，所以光是出现频率的变化，就把均值往下拉了一截。
+
+<GrpoKlLab />
+
+点「旧日志」。假设采样时的策略 $B$ 给两种答案各一半概率，恰好和参考策略相同。直接平均表里的 K3，连数值也从 0.19274 变成 0.33936。再选「旧日志乘权重」，对每个样本算 $Q(y)k_y/B(y)$，两行都对上了。因为 $B$ 固定，$Q$ 参与求导，乘积法则正好补回了第二项。
+
+切回「当前样本」，再看最下面的斜纹。刚才算期望还有一个前提，抽样时没有筛组。如果只留对错混合的组，就能保留 $1-0.8^4-0.2^4=0.5888$ 的组。即使按当前策略抽取，固定答案直接反传的平均导数也会变为 $(0.3-0.03264)/0.5888\approx0.45408$。只查模型用的是哪个版本，还得不到实际送进训练的答案分布。
+
+用 PyTorch 枚举两种答案，拿 `detach()` 模拟固定抽样频率。下面三行的前向结果一样，只有中间一行漏了抽样概率的导数。
+
+```python
+import math
+import torch
+
+z = torch.tensor(math.log(4), dtype=torch.float64, requires_grad=True)
+q = z.sigmoid()
+Q = torch.stack([q, 1 - q])
+P = B = torch.full_like(Q, 0.5)
+r = P / Q
+k3 = r - 1 - r.log()
+for loss in [(Q * (Q / P).log()).sum(),
+             (Q.detach() * k3).sum(),
+             (B * (Q / B) * k3).sum()]:
+    g, = torch.autograd.grad(loss, z, retain_graph=True)
+    print(round(loss.item(), 5), round(g.item(), 5))
+
+# 0.19274 0.22181
+# 0.19274 0.3
+# 0.19274 0.22181
+```
+
+这里每份回答只选一次，两种答案都有机会抽到。如果旧策略很少抽到其中一个答案，即使权重写对，[有限批次也可能把变化方向看反](./agent-token-roundtrip.md#两条路都通-为什么五十条记录里一条-b-也没有)。换成长回答，前缀本身也来自采样，修正当前一个位置的权重，不能直接保证整段回答的梯度无偏。下面再关掉 KL，只看组内奖励能给正确答案多大推力。
+
 ## 当一道题几乎答不出来
 
 还有一种容易误读的说法。标准化给罕见正确答案很高的优势，那它能自动挽救极难的题吗？
@@ -292,6 +375,7 @@ $$
 [← Back to Articles](./)
 
 <script setup>
+import GrpoKlLab from '../.vitepress/theme/components/GrpoKlLab.vue'
 import RlooGrpoBaseline from '../.vitepress/theme/components/RlooGrpoBaseline.vue'
 import GrpoSamplingLab from '../.vitepress/theme/components/GrpoSamplingLab.vue'
 import ScoreSplitLab from '../.vitepress/theme/components/ScoreSplitLab.vue'

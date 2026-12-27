@@ -156,6 +156,36 @@ for kept, other in [(shifted, stamp), (shifted, card), (card, shifted)]:
 
 回到 SoM 用到的 [SAM 自动掩码生成器](https://github.com/facebookresearch/segment-anything/blob/6fdee8f2727f4506cfbbe553e23b895e27956588/segment_anything/automatic_mask_generator.py#L250-L258)。它在同一裁剪区域内按预测的 IoU 排序，用掩码的外接框做 NMS。这里要分清三个量，模型预估的质量决定谁在前，两个候选框的 IoU 决定删谁，候选掩码和真值的 IoU 才是我们最后拿来评分的数。上面的 B 恰好等于真值，所以拿 C 和 B 比就等于给 C 评分。换成两块边缘曲折的掩码，即使外接框相同，交集也可能很小。
 
+## 框往右偏了，沿着颜色剪一圈能救回来吗
+
+假设去重只留下了 C。右边多进来的卡纸是米白色，邮票是橙色，似乎只要把米白色全删掉就行。看看邮票正中，那颗星星也是米白色。我要改整枚邮票的颜色，星星也得算进去。
+
+五道口纳什有一期[前景背景分割 GrabCut](https://www.bilibili.com/video/BV1Gz411b79X/)。我翻了[他的 OpenCV 示例](https://github.com/chunhuizhang/bilibili_vlogs/blob/003355012047ded18bd58846b2eefaf9471f41c8/dip/segmentation/grab_cut.py#L7-L33)，里面既裁了一块 `roi`，又把整张图和矩形传给 `grabCut`，指定迭代 11 次。最后取出掩码里值为 1 或 3 的像素，分别代表确定前景和可能的前景。只看那个裁下来的矩形，会错过框外的卡纸给算法提供了什么信息。
+
+先把框放宽到能包住邮票和右边 8 像素的卡纸。按每格 $8\times8$ 像素画成五行五列，星星简化成正中一格。前四列共 20 格属于邮票，第五列全是纸。以下是我给这张图手填的代价，数字越小越好。
+
+- 橙色归前景免费，归背景花 5。米白色正好反过来，归背景免费，归前景花 3。
+- 每对上下或左右相邻的格子，只有分属两侧才收费。同色之间切一刀花 $3\lambda$，异色之间切一刀花 $\lambda$。外围还有一圈固定为背景的米白纸，也得算进去。
+
+把每格的归属记为 $a_i$，颜色代价记为 $D_i$，相邻边的单价 $w_{ij}$ 取 1 或 3。把两笔钱加起来，就是要最小化的能量。
+
+$$
+E(a)=\sum_i D_i(a_i)
++\lambda\sum_{\{i,j\}}w_{ij}\,\mathbf 1[a_i\ne a_j].
+$$
+
+<StampCutLab />
+
+先保留完整的邮票。外圈四条边共 $4+5+4+5=18$ 段，橙色贴着米白色。星星跟着涂，花 $3+18\lambda$。只挖掉星星，省了 3，却多出四段边界，花 $22\lambda$。把滑块从 0.70 拖到 0.80，恰好经过两种分法打平的 $3/4$。**两处米白色，一处被涂绿，一处留在纸上，差别就在周围那四条边。**
+
+继续拖到 6。连外圈也太贵了，把 19 个橙色格子都判成背景只花 95。现在选「前景」，在星星上点一下。只留这格要花 $95+3+4\times6=122$，整枚邮票一起留只花 $3+18\times6=111$。**只指定一格，二十格都跟着变了。** 试试把星星指定成背景，再把权重拉回 1，看看画笔的影响这次会传多远。
+
+图里每格连向前景和背景两个端点。把格子分到前景，就会切断通往背景的那条线，所以这条线的权重要填**归前景**的代价。邻格之间再连上线，最小割就能一次选好这 25 格。[GrabCut 原论文第 3 节](https://www.microsoft.com/en-us/research/wp-content/uploads/2004/08/siggraph04-grabcut.pdf#page=3)还会用高斯混合模型分别描述两边的颜色，按色差连续调整边权，交替更新颜色模型和分割。上图固定了所有代价，只算其中一次切割。
+
+这也解释了作者代码里那两个长度为 65 的数组。框外的卡纸帮忙估计背景颜色，框内的像素用来初始化前景模型。[OpenCV 给每边分配五个高斯分量](https://github.com/opencv/opencv/blob/4.12.0/modules/imgproc/src/grabcut.cpp#L59-L100)，每个分量存一个权重、三个颜色均值和九个协方差矩阵元素，恰好是 $5(1+3+9)=65$。
+
+最后点「重置」，换成「右移框 C」。[OpenCV 的矩形初始化](https://github.com/opencv/opencv/blob/4.12.0/modules/imgproc/src/grabcut.cpp#L331-L342)把框外固定成背景。最左一列即使全是橙色也回不来。删掉右边那条纸，IoU 能从 $0.6$ 回升到 $15/20=0.75$。想再往上走，得放宽框或改掉框外的标记。到这一步，交给 SoM 编号的候选才真正换了一张掩码。
+
 ## 再多给一个候选，怎么反而少做对了一题
 
 接下来把候选列表固定在去重之后。这样再加一个框，就能保证旧框不会被新来的挤掉。我把刚才的右移实验做成八组，每组都有一枚右边的干扰邮票和一枚位置有偏差的左边邮票。第一轮一律选左边这枚。第二轮保留旧候选，再增加一枚偏差不同的左边邮票，允许改变选择。两轮的答案都是我手填的，专门用来检验评测方法，不能当成任何模型的准确率。
@@ -208,6 +238,7 @@ $$
 [← Back to Articles](./)
 
 <script setup>
+import StampCutLab from '../.vitepress/theme/components/StampCutLab.vue'
 import StampNmsLab from '../.vitepress/theme/components/StampNmsLab.vue'
 import PostcardMarkLab from '../.vitepress/theme/components/PostcardMarkLab.vue'
 import StampCoverageLab from '../.vitepress/theme/components/StampCoverageLab.vue'

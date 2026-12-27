@@ -152,9 +152,52 @@ assert assess(2, .8) == (.2005, .5921, .25, .30)
 assert assess(3, .9)[-1] is None
 ```
 
+## 如果温度由这 40 张图来定
+
+刚才挑了 1 和 2 试算。既然 2 的负对数似然更低，再往上调一点会更好吗？
+
+五道口纳什讲[概率、似然及其在 LLM 中的实践](https://www.bilibili.com/video/BV1JpBtYjE5C/)时配了一个[小语言模型](https://github.com/chunhuizhang/deeplearning_math/blob/5e1d94912eb0cbfd7df31490a89629a54b20da65/tutorials/prob_stats/LM%E4%B8%AD%E7%9A%84%E6%A6%82%E7%8E%87%E4%B8%8E%E4%BC%BC%E7%84%B6.ipynb)。在 `generate_text` 里，给定当前词，固定模型，看各个词接在后面的概率。回到训练循环，语料里下一个词已经写好了，`CrossEntropyLoss` 衡量模型给这些词留了多少概率，优化器据此改权重。换成这批图片，我把模型权重也锁住，只留一个可以改的数 $T$。眼下要解释的数据是人工核过的对错。
+
+### 十张里恰好对七张，概率有多大
+
+先把 $T$ 钉在 1。暂且相信 95% 那组报得准，假设十次判断互相独立。指定前三张错、后七张对，概率为 $0.05^3\times0.95^7\approx0.0000873$。要是只记对了几张，三处错误有 $\binom{10}{3}=120$ 种排法。按[二项分布](https://www.itl.nist.gov/div898/handbook/eda/section3/eda366i.htm)，恰好对七张的概率约为 1.05%。把零对到十对的概率全加起来，正好是 1。
+
+现在把七对三错钉住，轮流试不同温度。把这一组的新分数写成 $q_T$，刚才的式子就成了 $120q_T^7(1-q_T)^3$，可以当作 $T$ 的似然来读。拿两个温度的似然相除，120 会消掉。所以手里记着每张的对错，或者只留同分组的答对总数，在这里能选出同一个温度。若把不同原分数的题混到一起，只留下「40 张对了 30 张」，这个结论还能成立吗？
+
+### 看看三个错误落在哪里
+
+给四组编号 $g$，每组对了 $r_g$ 张。仍假设各张的对错在给定分数后独立。用逐张记录写出对数似然，恰好是前面代码里平均负对数似然的 $-40$ 倍。
+
+$$
+\ell(T)=\sum_g\left[
+r_g\log q_{g,T}+(10-r_g)\log(1-q_{g,T})
+\right].
+$$
+
+下面第一张图固定温度，画出答对不同张数的概率。第二张图固定整份记录，比较不同温度。它画的是 $\exp(\ell(T)-\ell(\hat T))$，把[最大似然估计](https://www.itl.nist.gov/div898/handbook/apr/section4/apr412.htm) $\hat T$ 处的高度定为 1。原表在 $T=1$ 处的高度约为 0.3133，意思是这份对错记录在峰顶温度下出现的概率约为原温度下的 3.19 倍。不能据此说 $T=1$ 有 31.33% 的概率为真。
+
+<CalibrationLikelihoodLab />
+
+先保持原表，把温度从 1 拖到 2。实心点已经翻过峰顶了。峰顶在 $T\approx1.672$，此处平均负对数似然约为 0.5898，原先的 95% 变成 85.33%，仍然高过这组的七成正确率。
+
+如果只管这一组，$q^7(1-q)^3$ 在 $q=0.7$ 时最大。把赔率从 19 调到 $7/3$，得取 $T=\log19/\log(7/3)\approx3.475$。把滑块拖到 3.48，第一张图里「对七张」的柱子升到最高。可原先 85% 那组十张全对，这时每张却只报约 62%。第二张图里，四组放到一起的相对似然已经跌了下去。
+
+再把「95% 组答对」换成 9。相当于从 95% 组挑出两次错误，和 55% 组的两次正确交换。原分数没动，准确率还是 75%，用一个桶算 ECE 依旧是零，拟合结果却变成 $T\approx0.966$，得降温了。
+
+原因藏在一次求导里。换用逆温度 $\beta=1/T$，把每组原来的对数赔率写作 $m_g$。对 $\ell(1/\beta)$ 求导，得到
+
+$$
+\frac{d}{d\beta}\ell(1/\beta)
+=\sum_g m_g\bigl(r_g-10q_{g,1/\beta}\bigr).
+$$
+
+在原温度处，四组预计的答对数合计恰好也是 30。括号里的差值加起来为零，乘上各自的 $m_g$ 再加却得到 $-5.186$。刚才的交换让这条斜率增加 $2(\log19-\log(0.55/0.45))\approx5.488$，正好变号。每组的 $m_g$ 都为正，逆温度越大，$q$ 越大，对数似然的斜率就越小。图中五种设定在 $\beta=0$ 到 2 之间都能找到唯一的零点，二分查找就能定位峰顶。
+
+这也提醒我，留作校准的图里，最有把握却判错的几张尤其值得核对。这里反复用同一批图拟合和打分，只能解释温度怎么选。至于从这十张能把错误率估得多准，还得回到前面风险图的误差线。
+
 ## 给十张图画误差线，能说到哪一步
 
-只看 95% 那组，观察到 3/10 的错误率。假如它们是从相同条件下独立抽到的样本，按 [Wilson 二项比例区间](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm)，取 $z=1.96$，把样本错误率 $\hat p$ 和入选数 $n$ 代进去，图中的竖线两端是
+只看 95% 那组，观察到 3/10 的错误率。假如它们是从相同条件下独立抽到的样本，按 [Wilson 二项比例区间](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm)，取 $z=1.96$，把样本错误率 $\hat p$ 和入选数 $n$ 代进去，风险图中的竖线两端是
 
 $$
 \frac{\hat p+z^2/(2n)\ \pm\
@@ -240,6 +283,7 @@ assert enough(281) < .95 <= enough(282)
 [← Back to Articles](./)
 
 <script setup>
+import CalibrationLikelihoodLab from '../.vitepress/theme/components/CalibrationLikelihoodLab.vue'
 import CalibrationSampleLab from '../.vitepress/theme/components/CalibrationSampleLab.vue'
 import CalibrationRiskLab from '../.vitepress/theme/components/CalibrationRiskLab.vue'
 import ConfidenceCalibrationLab from '../.vitepress/theme/components/ConfidenceCalibrationLab.vue'

@@ -16,25 +16,25 @@ pageClass: page-articles
 
 ## AI & 技术
 
-- [已经能提交 GPU Job 了，为什么还要写 Ray？](./ray-job-task-actor.md) - *Dec 27, 2026* - 从六份视频的排队时间追到单卡内的上传和推理，试试为什么多开一条 CUDA 流仍要等 44 毫秒
+- [已经能提交 GPU Job 了，为什么还要写 Ray？](./ray-job-task-actor.md) - *Dec 27, 2026* - 从两张卡的排队时间追到视频解码，动手切一次 48 帧的视频，看三等分换成四等分为什么多读一半
 
-- [从 Qwen3-8B 的一层算起，Decode 多读的 1 GiB 在哪里？](./roofline-prefill-decode.md) - *Dec 27, 2026* - 用四个数合并分块 softmax，算清 FlashAttention 省下的 64 MiB 和仍要读取的 1 GiB 旧 KV
+- [从 Qwen3-8B 的一层算起，Decode 多读的 1 GiB 在哪里？](./roofline-prefill-decode.md) - *Dec 27, 2026* - 从一层的旧 KV 算到双卡推理，试着把 256 条请求减半，看张量并行和数据并行谁先给出下一个词
 
-- [给图里的邮票编个号，为什么还是改错了明信片？](./visual-prompt-set-of-mark.md) - *Dec 27, 2026* - 从候选框筛选到编号、掩码和坐标还原，追查一枚嵌在明信片里的邮票在哪一步消失
+- [给图里的邮票编个号，为什么还是改错了明信片？](./visual-prompt-set-of-mark.md) - *Dec 27, 2026* - 给邮票画框、编号，再亲手做一次图割，看看为什么同色的星星能留下，框外的一列却回不来
 
-- [MHA 切头少写一次 transpose，为什么能偷看下一个 token？](./mha-reshape-stride.md) - *Dec 27, 2026* - 用地址和雅可比矩阵查出错位，再把四个词分到两张卡，复现收发完全可逆却读到未来的错误
+- [MHA 切头少写一次 transpose，为什么能偷看下一个 token？](./mha-reshape-stride.md) - *Dec 27, 2026* - 从切头的内存地址查到 RoPE 旋转角，复现掩码正确、最近两个键都对，最后一个词仍然读错的情形
 
-- [这批数据里没有「帆」，它的词向量为什么还有梯度？](./softmax-embedding-gradient.md) - *Dec 27, 2026* - 让四份梯度恰好抵消，再给 Adam 和 AdamW 同一张表，看零梯度和没有梯度时参数怎么走
+- [这批数据里没有「帆」，它的词向量为什么还有梯度？](./softmax-embedding-gradient.md) - *Dec 27, 2026* - 从全词表的分母算到知识蒸馏，试试老师和学生的概率都不变时，怎样让「帆」的梯度从负变正
 
-- [同一个站号 1234，两条不同的 Agent 采样路径](./agent-token-roundtrip.md) - *Dec 27, 2026* - 把 top-p 从 90% 调到 91%，看同一个站号的两条分词路径如何改变采样概率和策略比值
+- [同一个站号 1234，两条不同的 Agent 采样路径](./agent-token-roundtrip.md) - *Dec 27, 2026* - 同一个站号有两种写法，算算漏掉小概率路径的代价，看看多抽一条记录怎么会更容易把涨跌看反
 
-- [工具说了一个「7」，模型又说了一遍，哪一个算进 loss？](./agent-rollout-loss-mask.md) - *Dec 27, 2026* - 从两个「7」追到 dual-clip、熵和 KL，分清掩码排除、策略梯度归零与分卡后权重变化
+- [工具说了一个「7」，模型又说了一遍，哪一个算进 loss？](./agent-rollout-loss-mask.md) - *Dec 27, 2026* - 从损失掩码追到激活重算，逐层看哪些张量能释放，再复现损失相同、工具位置的梯度却消失的错误
 
-- [从 RLOO 到 GRPO，四份回答怎样分配一次更新？](./rloo-grpo-baseline.md) - *Dec 27, 2026* - 拆开四份回答的梯度，再算一批要留 64 份时，混合补抽与逐题补抽各要生成多少份
+- [从 RLOO 到 GRPO，四份回答怎样分配一次更新？](./rloo-grpo-baseline.md) - *Dec 27, 2026* - 四份回答全对就能丢掉吗？给组内奖励加回 KL 惩罚，核对无偏的估计值和自动微分算出的梯度
 
-- [给 Agent 加一个工具，9,216 个缓存 token 去了哪里？](./agent-prefix-cache-tools.md) - *Dec 27, 2026* - 从缓存断点和账单查到聊天模板，复现把实验号从 17 改成 71，模型输入却完全相同的情形
+- [给 Agent 加一个工具，9,216 个缓存 token 去了哪里？](./agent-prefix-cache-tools.md) - *Dec 27, 2026* - 从工具定义和缓存账单追到本地模型，逐个位置查清为什么两条请求的前缀完全相同，第二条却读了第一条的历史
 
-- [模型给了 95% 的把握，十道题为什么只对七道？](./confidence-calibration-ece.md) - *Dec 27, 2026* - 从分箱校准到风险与覆盖率，算清同样是 95% 置信水平，为什么一项复核要 59 张，另一项要 381 张
+- [模型给了 95% 的把握，十道题为什么只对七道？](./confidence-calibration-ece.md) - *Dec 27, 2026* - 把 40 张图的对错换两个位置，准确率和平均置信度都没变，拟合出来的温度却从 1.67 降到 0.97
 
 - [vLLM-Ascend 入门，为什么有了 48 个 token，却只有 47 个位置的 KV？](./vllm-ascend-first-request-kv-cache.md) - *Dec 24, 2026* - 从 910B3 上的第一条请求读到 AscendStore，动手回放四组推测解码，找出一个 16 个位置的缓存块为什么发出了空事件
 

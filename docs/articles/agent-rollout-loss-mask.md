@@ -114,6 +114,61 @@ $$
 
 取 $a=0.5$，分差为 0，导数是 $-0.25$。工具写下的「7」仍然免于被预测，读它的那条路径却给出了明确的更新方向。这里求的是连续的 Value 向量的偏导，梯度不会穿过离散的 token ID 回到外部数据库。完整模型还会有经由 Q、K、残差等路径的贡献。
 
+## 只有五行 logits 收到梯度，能少存一半激活吗
+
+假如显存快满了，我能不能在正向计算结束时，只留那五行对应的隐藏状态？刚才的 $V_5$ 恰好来自第 5 行，它还在。再往前看一格，工具写的「余」在第 4 行，没被选中。要是位置 6 也读了它，按同样的链式法则，反传时仍可能需要它。**输出端挑哪五行算损失，不能决定每一层该留下哪五行输入。**
+
+五道口纳什的[梯度检查点与显存优化](https://www.bilibili.com/video/BV1QM4y1H7nH/)给了另一种省法。[配套笔记](https://github.com/chunhuizhang/personal_chatgpt/blob/7fbc29824171fd07dc2c30fe922e61ebc018ad1d/tutorials/gradient_checkpointing.ipynb)拿 BERT 做分类，打开检查点时还把每卡一次处理的样本数从 4 改成了 1，累积四次梯度。要单看检查点省了什么，得先把每次送进去的东西固定住。
+
+沿用这条查车记录，假设有六层，第 $i$ 层读取 $H_{i-1}$，写出 $H_i$。每个 $H$ 都装着整条序列，大小相同。借用 [Chen 等人算法 1 的分段思路](https://arxiv.org/pdf/1604.06174#page=5)，再做个简化，假设每层反传只需这层的输入和传来的梯度。这里只数为反传留存的输入，参数、梯度、当前运算的工作空间和最终输出另算。
+
+先选「每三层一段」。正向跑完只留 $H_0,H_3$。要从第六层往回传，先从 $H_3$ 再跑第四、五层，补出 $H_4,H_5$。此刻手里最多有四份。第六层用完 $H_5$ 就能释放一份。等后三层都反传完，再从 $H_0$ 补前半段。合计多跑四层，换来留存峰值从六份降到四份。
+
+<ActivationReplayLab />
+
+选「六层一段」，正向结束只剩一份，最省。把进度往后拖五步，反传开始前却又凑齐了六份。可见只在正向结束时量一次，很容易高估节省量。实际 [PyTorch 的非重入检查点](https://docs.pytorch.org/docs/2.11/checkpoint.html#torch.utils.checkpoint.checkpoint)支持在所需张量重建完后提前停止。具体重算到哪里，得看算子为反传保存了什么，图里的份数不能直接换成显卡读数。
+
+重算还有个条件。假设读工具结果时开了 dropout，随机把 $V_5$ 乘上 $m=0$ 或 $2$，各有一半机会。仍取 $a=0.5$，模型「7」这一格在五项平均里的贡献和它传回的梯度分别是
+
+$$
+\begin{aligned}
+u&=(mV_5-1)/2,\\
+C_7&=-\log\sigma(u)/5,\\
+\frac{\partial C_7}{\partial V_5}
+&=(\sigma(u)-1)\frac{m}{10}.
+\end{aligned}
+$$
+
+假如正向抽到 2，反传重算时却抽到 0，式子里 $\sigma(u)$ 还来自第一次，最后那个乘数却换了。我用 PyTorch 2.11.0 在 CPU 上试了一次，只给读工具结果的这段加检查点，损失留在外面。
+
+```python
+import torch
+import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint
+
+def block(v):
+    return (F.dropout(v, p=0.5, training=True) - 1) / 2
+
+for keep in (None, True, False):
+    torch.manual_seed(4)
+    v = torch.tensor(1., dtype=torch.float64, requires_grad=True)
+    if keep is None:
+        u = block(v)
+    else:
+        u = checkpoint(block, v, use_reentrant=False, preserve_rng_state=keep)
+    loss = F.softplus(-u) / 5
+    loss.backward()
+    print(keep, round(loss.item(), 5), round(v.grad.item(), 5))
+
+# None   0.09482  -0.07551
+# True   0.09482  -0.07551
+# False  0.09482  -0.0
+```
+
+第一行不用检查点。工具那一格的 $V_5$ 是 1，乘 2 后得到 $u=0.5$，代回导数就是 $(0.62246-1)/5$。第二行开了检查点，反传时沿用同一张掩码，导数正好对上。第三行若只看损失，根本发现不了问题。
+
+[PyTorch 默认会保存和恢复随机数生成器的状态](https://docs.pytorch.org/docs/2.11/checkpoint.html)。图下方切到「不保留」，就能看到第三行。这里用的是立即执行模式，换种子、设备或版本，两次抽签也可能碰巧一样。检查重算时我会固定输入和初始随机状态，对照开关检查点前后的梯度。就算这道检查过了，改用 PPO 的损失，还有别的原因能让第二个「7」收不到梯度。
+
 ## 第二个「7」算进去了，怎么也没有梯度
 
 五道口纳什的 [Agentic RL 第 1 期](https://www.bilibili.com/video/BV1KFpczQEkA/)把策略损失、dual-clip、熵和 KL 放在了一起。拿刚才的反向传播测试去验这几项，会遇到一个麻烦。**模型写的「7」明明占着五分之一的权重，对第 6 行求导时，却可能和工具那个「7」一样得到零。**
@@ -251,6 +306,7 @@ for name, loss in tests.items():
 [← Back to Articles](./)
 
 <script setup>
+import ActivationReplayLab from '../.vitepress/theme/components/ActivationReplayLab.vue'
 import AgentRolloutLossMask from '../.vitepress/theme/components/AgentRolloutLossMask.vue'
 import AgentLossWeightLab from '../.vitepress/theme/components/AgentLossWeightLab.vue'
 import ToolValueLab from '../.vitepress/theme/components/ToolValueLab.vue'

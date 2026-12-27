@@ -200,9 +200,46 @@ assert a[0] == b[0] and (a[1] - b[1]) * 1024 == 2.25  # MiB
 
 还有一个反直觉的方向。假定只把线性权重改成每个参数 1 字节，KV 仍用 BF16，暂且忽略量化系数和反量化。每层权重缩到 184 MiB，追平它只需要 46 条 1,024 长度的请求。即使把腾出来的空间全部给 KV，让更多用户同时进场，原来那 256 个用户每步要读的旧历史仍是 36 GiB。减少一项开销，可能让另一项更早显眼。
 
+## 多给一张卡，分走请求还是分走权重
+
+刚才说改精度能腾出空间。现在保持 BF16，给这 256 个用户再加一张相同的卡。我原以为把模型切半，读历史也能比平分用户再省一半。把请求和 KV 头画成一张方格纸，才发现这两种切法拿到的格子一样多。
+
+五道口纳什在 [vLLM 与 SGLang 离线推理](https://www.bilibili.com/video/BV1jGXHYfEdx/) 这个选题里比较了两种并行方式。看他的 [vLLM 脚本](https://github.com/chunhuizhang/llm_rl/blob/6a81b2d5b712aa0ef6fff1b19c4853d1dba0f15c/tutorials/infra/inference/scripts/vllm_tp_dp.py#L25-L63)，数据并行（DP）沿着提示词列表切片，张量并行（TP）把整批交给一个跨卡引擎。[SGLang 脚本](https://github.com/chunhuizhang/llm_rl/blob/6a81b2d5b712aa0ef6fff1b19c4853d1dba0f15c/tutorials/infra/inference/scripts/sglang_tp_dp.py#L22-L60)直接交换 `dp_size` 和 `tp_size`。两份脚本默认跑 Qwen2.5-7B-Instruct，计时都算进了引擎初始化。下面换回前文的 Qwen3-8B，只算预热后的一步 Decode。
+
+### 每卡都要读 18 GiB 旧历史
+
+设两卡合计 $M$ 条等长请求，$M$ 为偶数。DP 每卡保存完整模型，接手一半请求。按 [vLLM 对 Qwen3 的分头方式](https://github.com/vllm-project/vllm/blob/5c813964f5b4ae3af9e400d179b79ffe219f0afe/vllm/model_executor/models/qwen3.py#L150-L166)，两路 TP 每卡都接手全部请求，分到 16 个查询头和 4 个 KV 头。每卡负责的「请求数乘 KV 头数」都是 $4M$。这里用到了 8 个 KV 头能均分的条件，卡数多到要复制 KV 头时得另算。
+
+回到 $M=256$。两种方案每卡都读 18 GiB 旧 KV，写 18 MiB 新 KV。照每页 16 个位置，写完这一步，每卡的 KV 页共占 18.28125 GiB。拉开差距的是那 36 层线性权重，DP 每卡放 $36\times368$ MiB，TP 只放一半。**若每卡扣掉词嵌入、输出头、工作区等其他占用后还剩 28 GiB，TP 用去 24.75 GiB，DP 却需要约 31.22 GiB。** 这回的净空间要装下权重和 KV 两项。
+
+### 两种都放得下，哪种先出下一个 token
+
+拿注意力的输出投影举例。每卡用自己的头和对应的权重算出一份 $M\times4096$ 的部分和。两份逐项相加，下一层才能拿到完整结果。照 [Megatron-LM 图 3](https://arxiv.org/pdf/1909.08053#page=4) 的切法，前馈网络的下投影也要这样合一次。36 层共做 72 次全归约（all-reduce）。假设两卡同时向对方发出各自的 BF16 部分和，互连每个方向的有效带宽为 $B$，每次启动花 $3$ 微秒。每卡发出的字节数和通信时间为
+
+$$
+V=72M\times4096\times2,\qquad
+t_{\rm link}=72\times3\,\mu\mathrm{s}+V/B.
+$$
+
+256 条时每卡发送 144 MiB，同时接收等量。取 50 GB/s，连启动共约 3.24 ms。DP 各算各的，层内省去了这笔通信。
+
+TP 少读的权重值多少时间？记完整线性权重的字节数为 $W$。每个 BF16 权重用在一行上做一次乘加，恰好两字节对应两次浮点运算。DP 用全量权重处理半批，TP 用一半权重处理整批，每卡都算 $MW/2$ 次浮点运算。只计权重读取，沿用前面的峰值 $P$ 和带宽 $H$，线性层用时估作
+
+$$
+t_{\rm linear}=\max\left(\frac{MW}{2P},\frac{W_{\rm local}}{H}\right).
+$$
+
+DP 读权重要 6.95 ms，TP 只要 3.47 ms。可两边光算乘加就要 4.45 ms，TP 能省下的时间只剩 **2.50 ms**。下面把线性层、KV 读写和通信的时间依次相加。假设三项互不重叠，忽略激活读写和其余算子，注意力只计 KV 搬运。图里的时间用来比较这几项开销，实际核效率、通信重叠和两卡负载不均都可能改变结果。
+
+<DecodeParallelLab />
+
+保持 32 GiB、50 GB/s，先把总请求从 256 减到 128。TP 的通信降到 1.73 ms，线性层又能省足 3.47 ms，先后次序就调转了。再选 48 GiB 和 400 条，哪怕把互连调到 200 GB/s，TP 也追不上。此时 DP 每卡正好 200 行，刚好碰到只计权重的拐点。开头那道题要凑够 222 行，因为当时把输入输出也算进去了。
+
+要把这个对照搬回脚本，我会先核对两边收到的请求编号。上面那版 vLLM 示例用整除求每个进程接手的条数，再按相同长度切片。送入 257 条，两个进程各拿 128 条，最后一条就漏了。即便总数能整除，每道题的答案也有长有短。离线跑完整批时，还得看[最后一张卡独自忙了多久](./ray-job-task-actor.md#同样六份视频-空等了几分钟)。
+
 ## 拿到一条慢请求，我会怎么验证
 
-我会先把容量调到能装下这一步，再记下一个可以被测量推翻的预测。在 2 TB/s 的例子里，36 层的旧 KV 单独搬一次要 19.33 ms，再算线性权重一次，总计 26.27 ms。如果这些字节都得经过显存接口，同一步最多给出 256 个 token，单卡整批吞吐上界约为 9,744 token/s。单个用户得等完这一步才拿到一个 token，不能把 26.27 ms 再除以 256 当成他的等待时间。
+回到单卡，我会先把容量调到能装下这一步，再记下一个可以被测量推翻的预测。在 2 TB/s 的例子里，36 层的旧 KV 单独搬一次要 19.33 ms，再算线性权重一次，总计 26.27 ms。如果这些字节都得经过显存接口，同一步最多给出 256 个 token，单卡整批吞吐上界约为 9,744 token/s。单个用户得等完这一步才拿到一个 token，不能把 26.27 ms 再除以 256 当成他的等待时间。
 
 我会在预热后取几段连续的纯 Decode 步，关闭共享前缀，记录每步实际参与的请求及长度，避开混有 Prefill、抢占或请求退出的步。接下来换三组输入。
 
@@ -232,6 +269,7 @@ assert a[0] == b[0] and (a[1] - b[1]) * 1024 == 2.25  # MiB
 [← Back to Articles](./)
 
 <script setup>
+import DecodeParallelLab from '../.vitepress/theme/components/DecodeParallelLab.vue'
 import DecodeCapacityLab from '../.vitepress/theme/components/DecodeCapacityLab.vue'
 import FlashMergeLab from '../.vitepress/theme/components/FlashMergeLab.vue'
 import RooflineDecodeLab from '../.vitepress/theme/components/RooflineDecodeLab.vue'

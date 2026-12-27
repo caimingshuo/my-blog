@@ -93,6 +93,33 @@ $$
 
 这个证明最值得记住的是「前面每张卡都在工作」那一句。若视频还在从远端拉取，或者必须等前一个工具返回才能知道下一步做什么，队列就可能暂时见底。那段空闲时间没有被上式计入。
 
+## 把一份视频从三段切成四段，怎么多读了 24 帧
+
+既然 A 把下界卡在 6 分钟，能不能把 A 拆开，再让空闲的进程接一段？我原先打算直接按帧号等分。看到五道口纳什的[视频关键帧检测与 ffprobe](https://www.bilibili.com/video/BV1q54y1X7xh/)，我才发现上面的推导有个很容易忘记的前提。**换派发顺序时，总工作量没变。换切分位置时，工作量也会跟着变。**
+
+先只看 A 的解码，把它缩成一个可以逐帧核对的例子。用 FFmpeg 生成一段 4 秒、每秒 12 帧的测试图，编号从 0 到 47。每帧独立打分，最后按编号拼回去。每个 Task 拿到同一个文件路径和一个左闭右开的区间，各自打开文件。先把 GPU 推理、打开文件和读盘的耗时都放到一边。
+
+我把 H.264 编码器设成闭合图像组（GOP），禁用 B 帧，也关掉场景切换时自动加关键帧的选项，用 [ffprobe](https://ffmpeg.org/ffprobe.html) 逐帧检查。第一份文件里，0、16、32 是可随机进入的关键帧，其余都是 P 帧。P 帧可以用前面的参考图像做预测。假如切成四段，第二个 Task 想拿第 12 帧，手上却没有之前的参考图像。[PyAV 默认向前找关键帧](https://pyav.org/docs/stable/api/container.html)，在这份文件里会退回 0，顺着解到 12 才能开始交货。
+
+把片段起点记为 $s$，终点记为 $e$，读取器实际回到的关键帧记为 $k(s)$。这次实验一直解到第 $e-1$ 帧就停，因而
+
+$$
+\underbrace{e-k(s)}_{\text{返回帧数}} =
+\underbrace{s-k(s)}_{\text{丢弃}} + \underbrace{e-s}_{\text{保留}}.
+$$
+
+先在图里点「3 段」，再点「4 段」。上半部的橙色能解释为什么第二个进程明明只负责 12 帧，却比第一个进程多花了一倍时间才做完第一段。
+
+<GopSplitLab />
+
+三等分时，每段恰好从关键帧开始。两个进程先各做 16，随后其中一个再做 16，总工作量 48，最后一个人在 32 收工。四等分的起点换成 0、12、24、36，实际分别从 0、0、16、32 读起。四段各自返回 12、24、20、16 帧。第一个进程做完 12 接 20，第二个进程做完 24 接 16，最晚到 40。**光是平均负载 $72/2=36$ 就已经超过上一种排法的完工时间**，再聪明的调度也追不回来。
+
+保持四等分，只把源文件换成每 12 帧一个关键帧，完工时间就降到 24。线上拿到的文件通常已经编码好了。可以先找可独立起读的位置，合并相邻图像组，再按预计工作量派发。要是评测还需要前后几帧判断动作，片段边界还得留足上下文，并约定重叠区由谁交分。
+
+<a :href="withBase('/examples/gop_split_probe.py')" download>下载生成视频和核对帧数的脚本</a>。我用 PyAV 16.1.0 跑了两份文件、各八种切法，保留下来的帧号和灰度像素都与各自从头顺读的结果相同。图里的帧数能用脚本逐段核对，时间则假定返回每帧都花一个单位。实际解码还涉及预读、参考帧和帧重排，[定位点也依赖容器与编码](https://ffmpeg.org/ffmpeg.html#Main-options)。换成任意素材，不能把每个 I 帧都当成这里的起点。
+
+如果把相邻两段交给同一个 Actor 呢？这得看它接第二段时还剩下什么。只把文件路径存成成员变量，下一次仍然重新打开并定位，橙色的部分就一帧也省不下来。
+
 ## 一次调用要留下什么
 
 如果评测只需要读一个文件，算出帧数，返回整数，写成普通函数就够了。加上 `@ray.remote` 后，每调用一次 `count_frames.remote(path)`，就提交了一个 Task。和[早期用 MapReduce 做词频统计](https://www.bilibili.com/video/BV1rf4y1m7uz/)时的分工类似，先并行拿到每个文件的局部统计，再把它们加起来就有了总帧数。调用 `.remote()` 时先拿到的是结果的引用 `ObjectRef`。在别的进程做解码时，主程序可以继续发下一份。
@@ -244,7 +271,7 @@ def score_chunks(model, chunks):
 
 [`wait_event` 让后续排入这条流的工作等待事件](https://github.com/pytorch/pytorch/blob/v2.10.0/torch/cuda/streams.py#L46-L100)，CPU 可以继续提交下一轮。只在函数末尾等整条计算流，方便调用者安全地复用输入。若模型把输入交给其他流处理，最后一个读者也得纳入依赖。这里写的是执行顺序，图中的毫秒数来自算例。
 
-回到开头的 Job。我会先看两张卡有没有都分到视频。再挑一张繁忙的卡，在时间线上找上传②和推理①是不是真的交叠。前一个问题改 Ray 的派发循环就能验证，后一个要进到 Actor 里看。
+回到开头的 Job。我会先看两张卡有没有都分到视频。如果卡在等数据，就把每段的起始帧、实际回退位置和交付帧数一起打进日志，看时间花在了等下一份任务，还是花在了重复解码。等帧到齐，再挑一张繁忙的卡，在时间线上找上传②和推理①是不是真的交叠。
 
 ## 下一次提交 Job，我会先问哪一句
 
@@ -264,4 +291,5 @@ import RayDispatchLab from '../.vitepress/theme/components/RayDispatchLab.vue'
 import RayPlacementLab from '../.vitepress/theme/components/RayPlacementLab.vue'
 import RayTransferLab from '../.vitepress/theme/components/RayTransferLab.vue'
 import RayHostPipelineLab from '../.vitepress/theme/components/RayHostPipelineLab.vue'
+import GopSplitLab from '../.vitepress/theme/components/GopSplitLab.vue'
 </script>

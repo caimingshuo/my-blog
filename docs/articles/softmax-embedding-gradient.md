@@ -102,6 +102,65 @@ E[雨] tensor([ 0.3333, -1.0000])
 
 这是在 CPU 上用 PyTorch 2.11、FP32 得到的一次输出。第二行的第一维按手算是 0，实际留了一点[浮点归约误差](./fp-determinism-cross-hardware-alignment.md)。第三行打印了同一份梯度两次。如果再把 `E.grad` 和 `W.grad` 加起来，就会把更新算重。
 
+## 只给一道题，能让「帆」的梯度变成负数吗
+
+把刚才的表恢复原样。「雨」后面接「伞」，三个分数全是 1。连老师也把「伞」排在第一名。这时候让学生跟着老师学，学生会给「帆」降分吗？
+
+五道口纳什那期[知识蒸馏](https://www.bilibili.com/video/BV16V4y18733/)有一份[用 BERT 教小模型做意图分类的笔记](https://github.com/chunhuizhang/bert_t5_gpt/blob/c8b73f6eac02fe6a548a286c52405eed1324d8c6/tutorials/13_kd_pipeline.ipynb)。我把里面的 `DistillTrainer.compute_loss` 搬到这道三选一的题里。老师只给分，反向传播时把它的分数当常数。沿用笔记的记号，$\alpha$ 是硬标签那一项的权重。
+
+先给老师手填三个分数，按「雨、伞、帆」排成 $(0,\log 25,\log 16)$，对数取自然底。把两边的分数各除以温度 $T$ 再做 softmax，得到教师分布 $p_T$ 和学生分布 $q_T$。学生给每个词的分数都相同，无论怎么调温度，概率始终各占三分之一。
+
+以 $T=2$ 为例，老师给三个词的权重变成 $1,\sqrt{25},\sqrt{16}$，归一化后正好是 10%、50%、40%。**老师和硬标签都把「伞」排第一，却对「帆」有分歧。** 按硬标签，「帆」现在占了太多。按老师的分配，学生还少给了它约 6.67 个百分点。
+
+$$
+L=\alpha\,(-\log q_1(\text{伞}))
+  +(1-\alpha)T^2 D_{\mathrm{KL}}(p_T\Vert q_T).
+$$
+
+硬标签一项仍然用温度 1。把 KL 散度拆开，含学生分数的只有 $-\sum_j p_T(j)\log q_T(j)$。对「帆」的原始分数求导，沿用前面拆分母的办法，减去的目标值换成了老师给「帆」的概率。分数进 softmax 前除过一次 $T$，链式法则还得带出一个 $1/T$。
+
+$$
+g_{\text{帆}}=\frac{\alpha}{3}
++(1-\alpha)T\left(\frac13-p_T(\text{帆})\right).
+$$
+
+<SailDistillLab />
+
+取 $\alpha=1/5$，硬标签贡献 $1/15$，蒸馏项贡献 $-8/75$。总梯度是 $-1/25$，减去它就给「帆」涨了分。点「不乘 T²」，第二项缩为四分之一，变成 $-2/75$。总梯度正好翻到 $+1/25$。**老师和学生给出的概率一个都没动，分数的更新方向却反过来了。**
+
+点「重置」，再把硬标签权重从 0.28 拖到 0.29。这次连温度都没动。让两边的贡献恰好抵消，解 $\alpha/3=(1-\alpha)\,2/15$，就得到中间那道分界线 $\alpha=2/7$。
+
+### 老师的分配越来越平均，怎么推得更用力了
+
+把权重恢复成 0.20，再把温度从 2 拉到 8。老师给「帆」的份额从 40% 降到约 36.17%，越来越接近学生。看实线，梯度却从 $-0.04$ 变成约 $-0.1151$。
+
+这里藏着[蒸馏论文第 2 节](https://arxiv.org/pdf/1503.02531#page=3)里乘 $T^2$ 的理由。温度够高时，对固定的分数用 $e^{z/T}\approx 1+z/T$ 展开，两边的概率差通常按 $1/T$ 缩小，求导还带一个 $1/T$。乘回 $T^2$ 能补偿这个量级，不能保证每个温度下的梯度都一样大。
+
+实线会一直往下走吗？把老师的三个分数都减去平均值 $\bar z=(\log 25+\log 16)/3$，概率不变。再做刚才的展开，分母里三个一次项刚好抵消，分母近似等于 3。于是有
+
+$$
+T\left(\frac13-p_T(\text{帆})\right)
+\longrightarrow -\frac{\log 16-\bar z}{3}.
+$$
+
+算上硬标签和两项各自的权重，实线最终趋近 $-0.1401$，虚线里的蒸馏贡献却会消失，只剩 $1/15$。下面按 [PyTorch 的 KL 参数顺序](https://docs.pytorch.org/docs/2.10/generated/torch.nn.KLDivLoss.html)核对一遍，学生传对数概率，老师传普通概率。
+
+```python
+def sail_grad(T, compensate):
+    z = torch.ones(1, 3, dtype=torch.float64, requires_grad=True)
+    teacher = z.new_tensor([[1., 25., 16.]]).log()
+    kd = F.kl_div((z / T).log_softmax(-1), (teacher / T).softmax(-1),
+                  reduction="batchmean")
+    loss = 0.2 * F.cross_entropy(z, torch.tensor([1]))
+    loss = loss + 0.8 * (T**2 if compensate else 1) * kd
+    return round(torch.autograd.grad(loss, z)[0][0, 2].item(), 4)
+
+print(sail_grad(2, True), sail_grad(2, False), sail_grad(8, True))
+# -0.04 0.04 -0.1151
+```
+
+乘上隐藏状态 $(1,0)$ 就得到「帆」这一行的梯度。哪怕共享输入输出权重，「雨」也没有查到「帆」那一行，刚才的正负号原样保留。接下来撤掉老师，只留硬标签，看看别的位置能不能起到同样的作用。
+
 ## 四道题都没选「帆」，其中一道反而给它涨了分
 
 单独做一道题时，减去「帆」的输出梯度，会把它在这道题上的分数往下推。那一次做四道题，四个分数都会下降吗？
@@ -299,6 +358,7 @@ for scores in (z, z[:, :2]):
 [← Back to Articles](./)
 
 <script setup>
+import SailDistillLab from '../.vitepress/theme/components/SailDistillLab.vue'
 import SailAdamLab from '../.vitepress/theme/components/SailAdamLab.vue'
 import EmbeddingGradientLab from '../.vitepress/theme/components/EmbeddingGradientLab.vue'
 import SailBatchLab from '../.vitepress/theme/components/SailBatchLab.vue'
